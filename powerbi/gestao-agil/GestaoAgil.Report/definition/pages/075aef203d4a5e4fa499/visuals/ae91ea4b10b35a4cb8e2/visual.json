@@ -1,0 +1,176 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
+  "name": "ae91ea4b10b35a4cb8e2",
+  "position": {
+    "x": 20,
+    "y": 142,
+    "z": 4000,
+    "width": 1240,
+    "height": 564,
+    "tabOrder": 4000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fDemandas"
+                    }
+                  },
+                  "Property": "demanda_id"
+                }
+              },
+              "queryRef": "fDemandas.demanda_id",
+              "nativeQueryRef": "demanda_id"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dTimes"
+                    }
+                  },
+                  "Property": "time"
+                }
+              },
+              "queryRef": "dTimes.time",
+              "nativeQueryRef": "time"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fDemandas"
+                    }
+                  },
+                  "Property": "tipo"
+                }
+              },
+              "queryRef": "fDemandas.tipo",
+              "nativeQueryRef": "tipo"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fDemandas"
+                    }
+                  },
+                  "Property": "area_solicitante"
+                }
+              },
+              "queryRef": "fDemandas.area_solicitante",
+              "nativeQueryRef": "area_solicitante"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fDemandas"
+                    }
+                  },
+                  "Property": "prioridade"
+                }
+              },
+              "queryRef": "fDemandas.prioridade",
+              "nativeQueryRef": "prioridade"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fDemandas"
+                    }
+                  },
+                  "Property": "status"
+                }
+              },
+              "queryRef": "fDemandas.status",
+              "nativeQueryRef": "status"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Medidas"
+                    }
+                  },
+                  "Property": "Idade em dias"
+                }
+              },
+              "queryRef": "_Medidas.Idade em dias",
+              "nativeQueryRef": "Idade em dias"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Medidas"
+                    }
+                  },
+                  "Property": "Dias até o prazo"
+                }
+              },
+              "queryRef": "_Medidas.Dias até o prazo",
+              "nativeQueryRef": "Dias até o prazo"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "_Medidas"
+                  }
+                },
+                "Property": "Idade em dias"
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": false
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Demandas abertas, da mais antiga para a mais nova'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,13 @@
+model Model
+	culture: pt-BR
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	discourageImplicitMeasures
+	sourceQueryCulture: pt-BR
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+ref table _Medidas
+ref table dCalendario
+ref table dContas
+ref table dUnidades
+ref table fLancamentos

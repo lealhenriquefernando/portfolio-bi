@@ -1,0 +1,176 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
+  "name": "7ead7183cde351019d83",
+  "position": {
+    "x": 20,
+    "y": 142,
+    "z": 4000,
+    "width": 1240,
+    "height": 564,
+    "tabOrder": 4000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dLinhas"
+                    }
+                  },
+                  "Property": "linha"
+                }
+              },
+              "queryRef": "dLinhas.linha",
+              "nativeQueryRef": "linha"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dLinhas"
+                    }
+                  },
+                  "Property": "processo"
+                }
+              },
+              "queryRef": "dLinhas.processo",
+              "nativeQueryRef": "processo"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Medidas"
+                    }
+                  },
+                  "Property": "Peças boas"
+                }
+              },
+              "queryRef": "_Medidas.Peças boas",
+              "nativeQueryRef": "Peças boas"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Medidas"
+                    }
+                  },
+                  "Property": "Disponibilidade"
+                }
+              },
+              "queryRef": "_Medidas.Disponibilidade",
+              "nativeQueryRef": "Disponibilidade"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Medidas"
+                    }
+                  },
+                  "Property": "Performance"
+                }
+              },
+              "queryRef": "_Medidas.Performance",
+              "nativeQueryRef": "Performance"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Medidas"
+                    }
+                  },
+                  "Property": "Refugo"
+                }
+              },
+              "queryRef": "_Medidas.Refugo",
+              "nativeQueryRef": "Refugo"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Medidas"
+                    }
+                  },
+                  "Property": "OEE"
+                }
+              },
+              "queryRef": "_Medidas.OEE",
+              "nativeQueryRef": "OEE"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Medidas"
+                    }
+                  },
+                  "Property": "Setup por turno"
+                }
+              },
+              "queryRef": "_Medidas.Setup por turno",
+              "nativeQueryRef": "Setup por turno"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "dLinhas"
+                  }
+                },
+                "Property": "linha"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ],
+        "isDefaultSort": false
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Resumo por linha'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

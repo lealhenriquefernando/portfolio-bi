@@ -1,0 +1,76 @@
+table fProducao
+	lineageTag: 20fc6b8e-be05-51b4-b8fa-fb75a2520aef
+
+	column data
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 69337e17-32c3-5bdf-8eaa-21c2b8ee9f36
+		summarizeBy: none
+		sourceColumn: data
+
+		annotation SummarizationSetBy = User
+
+	column linha_id
+		dataType: int64
+		isHidden
+		lineageTag: dba6cdfe-3480-5c64-90a5-e572531dda26
+		summarizeBy: none
+		sourceColumn: linha_id
+
+		annotation SummarizationSetBy = User
+
+	column turno
+		dataType: string
+		isHidden
+		lineageTag: 0d87aa3c-0a84-58c7-89b3-b90ee9f5adf6
+		summarizeBy: none
+		sourceColumn: turno
+
+		annotation SummarizationSetBy = User
+
+	column min_planejados
+		dataType: int64
+		isHidden
+		lineageTag: 1ff2ed56-986d-5126-b272-5b1fc7b6f3c1
+		summarizeBy: none
+		sourceColumn: min_planejados
+
+		annotation SummarizationSetBy = User
+
+	column min_parada
+		dataType: int64
+		isHidden
+		lineageTag: 36c5f200-a18d-5081-8874-dd184c04a1f1
+		summarizeBy: none
+		sourceColumn: min_parada
+
+		annotation SummarizationSetBy = User
+
+	column pecas_produzidas
+		dataType: int64
+		isHidden
+		lineageTag: 85bf7e11-0ee3-5b59-af40-be1d833ca6c2
+		summarizeBy: none
+		sourceColumn: pecas_produzidas
+
+		annotation SummarizationSetBy = User
+
+	column pecas_boas
+		dataType: int64
+		isHidden
+		lineageTag: 30c0958e-0115-5e2e-8d04-0e5612dc5373
+		summarizeBy: none
+		sourceColumn: pecas_boas
+
+		annotation SummarizationSetBy = User
+
+	partition fProducao = m
+		mode: import
+		source =
+				let
+					Fonte = Csv.Document(Web.Contents(UrlBase, [RelativePath = "operacao/fProducao.csv"]), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.None]),
+					Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),
+					Vazios = Table.ReplaceValue(Cabecalho, "", null, Replacer.ReplaceValue, Table.ColumnNames(Cabecalho)),
+					Tipos = Table.TransformColumnTypes(Vazios, {{"data", type date}, {"linha_id", Int64.Type}, {"turno", type text}, {"min_planejados", Int64.Type}, {"min_parada", Int64.Type}, {"pecas_produzidas", Int64.Type}, {"pecas_boas", Int64.Type}}, "en-US")
+				in
+					Tipos

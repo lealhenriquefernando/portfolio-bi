@@ -1,0 +1,5 @@
+linha_id,linha,processo,pecas_hora_ideal
+1,Linha 1,Estampagem,420
+2,Linha 2,Usinagem,260
+3,Linha 3,Injeção,340
+4,Linha 4,Montagem,300

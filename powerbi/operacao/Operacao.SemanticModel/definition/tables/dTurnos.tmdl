@@ -1,0 +1,28 @@
+table dTurnos
+	lineageTag: 0068be19-895b-55bc-932e-fad3c3436f5c
+
+	column turno
+		dataType: string
+		lineageTag: 24d7396c-dc9a-5abd-92ad-afdeefd60e3b
+		summarizeBy: none
+		sourceColumn: turno
+		sortByColumn: ordem
+
+		annotation SummarizationSetBy = User
+
+	column ordem
+		dataType: int64
+		isHidden
+		lineageTag: 80270407-11be-5214-8eb3-21b3d5529bc8
+		summarizeBy: none
+		sourceColumn: ordem
+
+		annotation SummarizationSetBy = User
+
+	partition dTurnos = m
+		mode: import
+		source =
+				let
+					Fonte = #table(type table [turno = text, ordem = Int64.Type], {{"Manhã", 1}, {"Tarde", 2}, {"Noite", 3}})
+				in
+					Fonte

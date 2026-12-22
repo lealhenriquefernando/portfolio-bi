@@ -1,0 +1,19 @@
+relationship 7fc44e3d-5294-5a60-9002-07280d473075
+	fromColumn: fVendas.produto_id
+	toColumn: dProdutos.produto_id
+
+relationship 2799964d-57e2-578d-a542-754d6d95be58
+	fromColumn: fVendas.regiao_id
+	toColumn: dRegioes.regiao_id
+
+relationship 4a11178a-2422-5832-8f19-623cac968c8c
+	fromColumn: fVendas.data
+	toColumn: dCalendario.Data
+
+relationship f168d415-cc8d-5b11-a315-a0334033a7de
+	fromColumn: fMetas.regiao_id
+	toColumn: dRegioes.regiao_id
+
+relationship cae5265c-c274-5d81-9a77-a4445f2698d9
+	fromColumn: fMetas.data
+	toColumn: dCalendario.Data

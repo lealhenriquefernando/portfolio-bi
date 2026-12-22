@@ -1,0 +1,3 @@
+/// Pasta pública dos CSVs. Troque aqui para usar uma cópia sua dos dados.
+expression UrlBase = "https://raw.githubusercontent.com/lealhenriquefernando/portfolio-bi/main/dados/" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: ff3b5038-1cea-511d-953b-bf44166d7499

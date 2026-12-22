@@ -1,0 +1,38 @@
+table dMotivos
+	lineageTag: a3b289e2-d946-5245-ba2a-966ed142fda4
+
+	column motivo_id
+		dataType: int64
+		isHidden
+		lineageTag: 48e18188-5620-5506-9e37-9f23ba044fbd
+		summarizeBy: none
+		sourceColumn: motivo_id
+
+		annotation SummarizationSetBy = User
+
+	column motivo
+		dataType: string
+		lineageTag: af1f4de3-ffeb-52b4-9706-bf97dd40ee2d
+		summarizeBy: none
+		sourceColumn: motivo
+
+		annotation SummarizationSetBy = User
+
+	column categoria
+		dataType: string
+		lineageTag: fb1bfec6-c46c-570e-8006-35576a322daa
+		summarizeBy: none
+		sourceColumn: categoria
+
+		annotation SummarizationSetBy = User
+
+	partition dMotivos = m
+		mode: import
+		source =
+				let
+					Fonte = Csv.Document(Web.Contents(UrlBase, [RelativePath = "operacao/dMotivos.csv"]), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.None]),
+					Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),
+					Vazios = Table.ReplaceValue(Cabecalho, "", null, Replacer.ReplaceValue, Table.ColumnNames(Cabecalho)),
+					Tipos = Table.TransformColumnTypes(Vazios, {{"motivo_id", Int64.Type}, {"motivo", type text}, {"categoria", type text}}, "en-US")
+				in
+					Tipos

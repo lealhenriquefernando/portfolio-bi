@@ -1,0 +1,175 @@
+table fDemandas
+	lineageTag: 09e9a4ed-b8f8-5a84-988d-1f6b80889c92
+
+	column demanda_id
+		dataType: string
+		lineageTag: a7ae21b6-4221-5a5f-bf4e-7bd9ec93b500
+		summarizeBy: none
+		sourceColumn: demanda_id
+
+		annotation SummarizationSetBy = User
+
+	column time_id
+		dataType: int64
+		isHidden
+		lineageTag: 90fb3578-0cae-5350-a93b-4de6392dc67e
+		summarizeBy: none
+		sourceColumn: time_id
+
+		annotation SummarizationSetBy = User
+
+	column tipo
+		dataType: string
+		lineageTag: c09cd18d-7c3f-5dd0-ba16-72f9dd618dd4
+		summarizeBy: none
+		sourceColumn: tipo
+
+		annotation SummarizationSetBy = User
+
+	column area_solicitante
+		dataType: string
+		lineageTag: af093ed2-beb0-5ef1-b049-ce90edb8ca29
+		summarizeBy: none
+		sourceColumn: area_solicitante
+
+		annotation SummarizationSetBy = User
+
+	column prioridade
+		dataType: string
+		lineageTag: 738aff6c-e379-5697-b788-a31e5289af41
+		summarizeBy: none
+		sourceColumn: prioridade
+
+		annotation SummarizationSetBy = User
+
+	column pontos
+		dataType: int64
+		lineageTag: f2e644ae-a9cf-5268-9898-44ca23823764
+		summarizeBy: none
+		sourceColumn: pontos
+
+		annotation SummarizationSetBy = User
+
+	column status
+		dataType: string
+		lineageTag: 4aaca9b0-5895-537b-8fc4-2a0bb8c4be46
+		summarizeBy: none
+		sourceColumn: status
+
+		annotation SummarizationSetBy = User
+
+	column data_entrada
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 01a103d2-84e0-57e5-9f93-15863074c4c8
+		summarizeBy: none
+		sourceColumn: data_entrada
+
+		annotation SummarizationSetBy = User
+
+	column data_inicio
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 9a3fb0c1-da00-559b-a2a8-dc2aa145a9b9
+		summarizeBy: none
+		sourceColumn: data_inicio
+
+		annotation SummarizationSetBy = User
+
+	column data_homologacao
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 0b6b0f28-4774-5861-ba0e-a63c98083dab
+		summarizeBy: none
+		sourceColumn: data_homologacao
+
+		annotation SummarizationSetBy = User
+
+	column data_conclusao
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 7f9867cc-3d07-5e2b-998e-18410b3851b0
+		summarizeBy: none
+		sourceColumn: data_conclusao
+
+		annotation SummarizationSetBy = User
+
+	column data_prazo
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: ee6f9771-cd6c-5429-9ed6-2b68871dca70
+		summarizeBy: none
+		sourceColumn: data_prazo
+
+		annotation SummarizationSetBy = User
+
+	column lead_time
+		dataType: int64
+		isHidden
+		lineageTag: 1a2901e3-41ea-59f7-be7c-7cfd5fc0f9d3
+		summarizeBy: none
+		sourceColumn: lead_time
+
+		annotation SummarizationSetBy = User
+
+	column cycle_time
+		dataType: int64
+		isHidden
+		lineageTag: a5ba56e0-ebdc-523e-a61a-1e90492ad6f6
+		summarizeBy: none
+		sourceColumn: cycle_time
+
+		annotation SummarizationSetBy = User
+
+	column dias_fila
+		dataType: int64
+		isHidden
+		lineageTag: 5c6374b7-bebe-5f60-876f-74ffcab151ad
+		summarizeBy: none
+		sourceColumn: dias_fila
+
+		annotation SummarizationSetBy = User
+
+	column dias_desenvolvimento
+		dataType: int64
+		isHidden
+		lineageTag: 6ccfecc6-1ed0-5690-bcea-bd122d480310
+		summarizeBy: none
+		sourceColumn: dias_desenvolvimento
+
+		annotation SummarizationSetBy = User
+
+	column dias_homologacao
+		dataType: int64
+		isHidden
+		lineageTag: 0087f2d1-2a6a-56a9-92df-59e46f5e3955
+		summarizeBy: none
+		sourceColumn: dias_homologacao
+
+		annotation SummarizationSetBy = User
+
+	column no_prazo
+		dataType: int64
+		isHidden
+		lineageTag: 8371cedd-9027-5968-98c2-68debb1e75d3
+		summarizeBy: none
+		sourceColumn: no_prazo
+
+		annotation SummarizationSetBy = User
+
+	partition fDemandas = m
+		mode: import
+		source =
+				let
+					Fonte = Csv.Document(Web.Contents(UrlBase, [RelativePath = "gestao-agil/fDemandas.csv"]), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.None]),
+					Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),
+					Vazios = Table.ReplaceValue(Cabecalho, "", null, Replacer.ReplaceValue, Table.ColumnNames(Cabecalho)),
+					Tipos = Table.TransformColumnTypes(Vazios, {{"demanda_id", type text}, {"time_id", Int64.Type}, {"tipo", type text}, {"area_solicitante", type text}, {"prioridade", type text}, {"pontos", Int64.Type}, {"status", type text}, {"data_entrada", type date}, {"data_inicio", type date}, {"data_homologacao", type date}, {"data_conclusao", type date}, {"data_prazo", type date}}, "en-US"),
+					Extra1 = Table.AddColumn(Tipos, "lead_time", each if [data_entrada] = null or [data_conclusao] = null then null else Duration.Days([data_conclusao] - [data_entrada]), Int64.Type),
+					Extra2 = Table.AddColumn(Extra1, "cycle_time", each if [data_inicio] = null or [data_conclusao] = null then null else Duration.Days([data_conclusao] - [data_inicio]), Int64.Type),
+					Extra3 = Table.AddColumn(Extra2, "dias_fila", each if [data_entrada] = null or [data_inicio] = null then null else Duration.Days([data_inicio] - [data_entrada]), Int64.Type),
+					Extra4 = Table.AddColumn(Extra3, "dias_desenvolvimento", each if [data_inicio] = null or [data_homologacao] = null then null else Duration.Days([data_homologacao] - [data_inicio]), Int64.Type),
+					Extra5 = Table.AddColumn(Extra4, "dias_homologacao", each if [data_homologacao] = null or [data_conclusao] = null then null else Duration.Days([data_conclusao] - [data_homologacao]), Int64.Type),
+					Extra6 = Table.AddColumn(Extra5, "no_prazo", each if [data_conclusao] = null then null else if [data_conclusao] <= [data_prazo] then 1 else 0, Int64.Type)
+				in
+					Extra6

@@ -1,0 +1,46 @@
+table dProdutos
+	lineageTag: daec6549-23c0-5b73-bdcc-dccc826f43b7
+
+	column produto_id
+		dataType: int64
+		isHidden
+		lineageTag: 4ccf975d-2cc8-5890-be7a-8cdf8893ae59
+		summarizeBy: none
+		sourceColumn: produto_id
+
+		annotation SummarizationSetBy = User
+
+	column produto
+		dataType: string
+		lineageTag: 0e0895f6-6522-54b9-9719-60aa79661931
+		summarizeBy: none
+		sourceColumn: produto
+
+		annotation SummarizationSetBy = User
+
+	column categoria
+		dataType: string
+		lineageTag: 97f5e3a0-9337-5350-ba4e-c57501a606fd
+		summarizeBy: none
+		sourceColumn: categoria
+
+		annotation SummarizationSetBy = User
+
+	column preco_lista
+		dataType: double
+		lineageTag: b3754393-80d0-56b7-9c87-a9ec91a57a06
+		summarizeBy: none
+		sourceColumn: preco_lista
+
+		annotation SummarizationSetBy = User
+
+	partition dProdutos = m
+		mode: import
+		source =
+				let
+					Fonte = Csv.Document(Web.Contents(UrlBase, [RelativePath = "comercial/dProdutos.csv"]), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.None]),
+					Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),
+					Vazios = Table.ReplaceValue(Cabecalho, "", null, Replacer.ReplaceValue, Table.ColumnNames(Cabecalho)),
+					Tipos = Table.TransformColumnTypes(Vazios, {{"produto_id", Int64.Type}, {"produto", type text}, {"categoria", type text}, {"preco_lista", type number}}, "en-US")
+				in
+					Tipos

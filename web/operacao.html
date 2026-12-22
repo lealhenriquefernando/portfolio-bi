@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Operação: quanto a fábrica perde e por quê | Portfólio de BI</title>
+<meta name="description" content="OEE, paradas e refugo de quatro linhas de produção.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/bi.css">
+</head>
+<body>
+<div class="casca">
+<header class="topo"><a href="../index.html">Portfólio de BI · Fernando Leal</a><nav aria-label="Dashboards"><a href="gestao-agil.html">Gestão ágil</a><a href="comercial.html">Comercial</a><a href="financeiro.html">Financeiro</a><a href="operacao.html" aria-current="page">Operação</a></nav></header>
+<main>
+<h1>Operação: quanto a fábrica perde e por quê</h1>
+<p class="sub">Mede o OEE de quatro linhas de produção e aponta quais paradas custam mais tempo.</p>
+<div class="filtros" id="filtros"></div>
+<div class="kpis" id="kpis"></div>
+<div class="grade">
+  <section class="cartao g7" id="c1"></section>
+  <section class="cartao g5" id="c2"></section>
+  <section class="cartao g7" id="c3"></section>
+  <section class="cartao g5" id="c4"></section>
+  <section class="cartao g12" id="c5"></section>
+  <section class="achados" id="achados"></section>
+</div>
+</main>
+<footer class="rodape">Dados fictícios, gerados por <a href="https://github.com/lealhenriquefernando/portfolio-bi/blob/main/scripts/gerar_dados.py">script</a>, de janeiro de 2025 a novembro de 2026. A comparação de 2026 usa os mesmos meses de 2025. <a href="https://github.com/lealhenriquefernando/portfolio-bi/tree/main/powerbi/operacao">Ver o projeto Power BI deste tema</a>.</footer>
+</div>
+<script src="assets/bi.js"></script>
+<script>
+BI.iniciar(async () => {
+  const { num, pct, soma, div } = BI, P = "../dados/operacao/", META = .75, TUR = ["Manhã", "Tarde", "Noite"];
+  const [lins, mots, prod, par] = await Promise.all([BI.csv(P + "dLinhas.csv", ["linha_id", "pecas_hora_ideal"]), BI.csv(P + "dMotivos.csv", ["motivo_id"]), BI.csv(P + "fProducao.csv", ["linha_id", "min_planejados", "min_parada", "pecas_produzidas", "pecas_boas"]), BI.csv(P + "fParadas.csv", ["linha_id", "motivo_id", "minutos"])]);
+  const ml = new Map(lins.map((l) => [l.linha_id, l])), mm = new Map(mots.map((m) => [m.motivo_id, m]));
+  prod.forEach((r) => { const l = ml.get(r.linha_id); r.linha = l.linha; r.cap = r.min_planejados / 60 * l.pecas_hora_ideal; r.capOp = (r.min_planejados - r.min_parada) / 60 * l.pecas_hora_ideal; }); par.forEach((r) => { r.linha = ml.get(r.linha_id).linha; r.motivo = mm.get(r.motivo_id).motivo; r.categoria = mm.get(r.motivo_id).categoria; });
+  // Ponderado pela capacidade, para que Disponibilidade x Performance x Qualidade = OEE em qualquer recorte.
+  const oee = (l) => div(soma(l, "pecas_boas"), soma(l, "cap")), disp = (l) => div(soma(l, "capOp"), soma(l, "cap")), perf = (l) => div(soma(l, "pecas_produzidas"), soma(l, "capOp")), qual = (l) => div(soma(l, "pecas_boas"), soma(l, "pecas_produzidas"));
+  BI.filtros(document.getElementById("filtros"), [
+    { id: "ano", rotulo: "Ano", padrao: "2026", opcoes: [["2026", "2026"], ["2025", "2025"]] },
+    { id: "linha", rotulo: "Linha", todos: "Todas", opcoes: lins.map((l) => [l.linha, `${l.linha} (${l.processo})`]) },
+    { id: "turno", rotulo: "Turno", opcoes: TUR.map((t) => [t, t]) }], (e) => {
+    const g = (r) => (e.linha === "todos" || r.linha === e.linha) && (e.turno === "todos" || r.turno === e.turno), b = prod.filter(g), f = b.filter(BI.noAno("data", e.ano)), a = b.filter(BI.anterior("data", e.ano)), p = par.filter(g).filter(BI.noAno("data", e.ano)), pa = par.filter(g).filter(BI.anterior("data", e.ano)), d = (k) => ({ v: a.length ? k(f) - k(a) : null, tipo: "pp" });
+    BI.kpis(document.getElementById("kpis"), [
+      { rotulo: "OEE", valor: pct(oee(f)), delta: d(oee) }, { rotulo: "Disponibilidade", valor: pct(disp(f)), delta: d(disp) }, { rotulo: "Performance", valor: pct(perf(f)), delta: d(perf) }, { rotulo: "Qualidade", valor: pct(qual(f)), delta: d(qual) },
+      { rotulo: "Horas paradas", valor: num(soma(p, "minutos") / 60) + " h", delta: pa.length && { v: soma(p, "minutos") / soma(pa, "minutos") - 1, tipo: "pct", alta: "ruim" } }]);
+    const s = BI.mensal(b, "data", e.ano, oee);
+    BI.cartao("c1", { titulo: "OEE mensal", nota: "Peças boas sobre o que a linha faria sem perdas. O eixo não começa em zero.", legenda: BI.legenda(s.series), tabela: BI.tabelaSerie(s.x, [...s.series, { nome: "Meta", v: s.x.map(() => META) }], pct), desenhar: BI.linhas(s.x, s.series, { f: pct, fe: (v) => pct(v, 0), ref: { v: META, nome: "Meta" } }) });
+    const tt = soma(p, "minutos"), mo = mots.map((m) => { const x = soma(p.filter((r) => r.motivo === m.motivo), "minutos"); return { nome: m.motivo, v: [x / 60], extra: [`${pct(div(x, tt))} do tempo parado`, "Parada " + m.categoria.toLowerCase()] }; }).filter((i) => i.v[0]).sort((x, y) => y.v[0] - x.v[0]);
+    BI.cartao("c2", { titulo: "Horas paradas por motivo", nota: "Da maior para a menor perda.", tabela: { colunas: [{ t: "Motivo" }, { t: "Horas", n: 1, f: num }], linhas: mo.map((i) => [i.nome, i.v[0]]) }, desenhar: BI.barras(mo, [{ nome: "Horas", cor: "--s1" }], { f: num, e: 134 }) });
+    const cmp = a.length ? [{ nome: "2026", cor: "--s1" }, { nome: "2025", cor: "--mudo" }] : [{ nome: "OEE", cor: "--s1" }], li = lins.map((l) => { const x = f.filter((r) => r.linha === l.linha), y = a.filter((r) => r.linha === l.linha); return { nome: l.linha, n: x.length, v: a.length ? [oee(x), oee(y)] : [oee(x)], extra: [l.processo] }; }).filter((i) => i.n);
+    BI.cartao("c3", { titulo: "OEE por linha", nota: "Período selecionado e os mesmos meses do ano anterior, quando existem.", legenda: BI.legenda(cmp), tabela: { colunas: [{ t: "Linha" }, ...cmp.map((c) => ({ t: c.nome, n: 1, f: pct }))], linhas: li.map((i) => [i.nome, ...i.v]) }, desenhar: BI.barras(li, cmp, { f: pct, e: 70, ref: { v: META, nome: "Meta" }, passo: 48 }) });
+    const L = lins.map((l) => l.linha).filter((l) => e.linha === "todos" || l === e.linha), T = TUR.filter((t) => e.turno === "todos" || t === e.turno), v = L.map((l) => T.map((t) => oee(f.filter((r) => r.linha === l && r.turno === t))));
+    BI.cartao("c4", { titulo: "OEE por linha e turno", nota: "Quanto mais intensa a cor, maior o OEE.", tabela: { colunas: [{ t: "Linha" }, ...T.map((t) => ({ t, n: 1, f: pct }))], linhas: L.map((l, i) => [l, ...v[i]]) }, desenhar: BI.calor(L, T, v, { f: pct }) });
+    BI.cartao("c5", { titulo: "Resumo por linha", nota: "Refugo é a parcela de peças produzidas que não passou na qualidade.", tabela: { colunas: [{ t: "Linha" }, { t: "Processo" }, { t: "Peças boas", n: 1, f: num }, { t: "Disponibilidade", n: 1, f: pct }, { t: "Performance", n: 1, f: pct }, { t: "Refugo", n: 1, f: pct }, { t: "OEE", n: 1, f: pct }, { t: "Setup por turno (min)", n: 1, f: (x) => num(x, 1) }], linhas: lins.filter((l) => L.includes(l.linha)).map((l) => { const x = f.filter((r) => r.linha === l.linha); return [l.linha, l.processo, soma(x, "pecas_boas"), disp(x), perf(x), 1 - qual(x), oee(x), div(soma(p.filter((r) => r.linha === l.linha && r.motivo === "Setup"), "minutos"), x.length)]; }) } });
+  });
+  const L3 = (i, z) => prod.filter((r) => r.linha === "Linha 3" && r.data >= i && r.data < z), st = (i, z) => soma(par.filter((r) => r.linha === "Linha 3" && r.motivo === "Setup" && r.data >= i && r.data < z), "minutos") / L3(i, z).length, noite = prod.filter((r) => r.turno === "Noite" && r.data >= "2026"), diaT = prod.filter((r) => r.turno !== "Noite" && r.data >= "2026");
+  BI.achados([
+    `A troca rápida de ferramenta na Linha 3, iniciada em junho de 2026, reduziu o setup de <b>${num(st("2026-01", "2026-06"))}</b> para <b>${num(st("2026-08", "2026-12"))} minutos</b> por turno e levou o OEE da linha de <b>${pct(oee(L3("2026-01", "2026-06")))}</b> para <b>${pct(oee(L3("2026-08", "2026-12")))}</b>.`,
+    `Setup e quebra de máquina somam <b>${pct(soma(par.filter((r) => r.data >= "2026" && r.motivo_id <= 2), "minutos") / soma(par.filter((r) => r.data >= "2026"), "minutos"), 0)}</b> do tempo parado em 2026. A Linha 2 é a que mais perde com quebras e é a candidata natural à manutenção preventiva.`,
+    `O turno da noite roda com OEE de <b>${pct(oee(noite))}</b>, contra <b>${pct(oee(diaT))}</b> nos demais. Como a diferença aparece em todas as linhas, vale investigar equipe e apoio técnico antes de equipamento.`]);
+});
+</script>
+</body>
+</html>

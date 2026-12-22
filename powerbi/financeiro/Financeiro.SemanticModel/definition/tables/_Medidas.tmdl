@@ -1,0 +1,173 @@
+table _Medidas
+	lineageTag: f4807161-fad4-5e6d-b281-fd66a3402849
+
+	/// Realizado com sinal: contas redutoras entram negativas.
+	measure Realizado = SUMX(fLancamentos, fLancamentos[realizado] * RELATED(dContas[sinal]))
+		formatString: """R$""\ #,0"
+		displayFolder: Base
+		lineageTag: 2816e2a6-d688-5eec-8bd1-b3baaadc9f23
+
+	/// Orçado com sinal: contas redutoras entram negativas.
+	measure 'Orçado' = SUMX(fLancamentos, fLancamentos[orcado] * RELATED(dContas[sinal]))
+		formatString: """R$""\ #,0"
+		displayFolder: Base
+		lineageTag: d27309b8-dbe3-50d1-b97d-2ca46403668c
+
+	/// Positivo é sempre favorável ao resultado.
+	measure Desvio = [Realizado] - [Orçado]
+		formatString: """R$""\ #,0"
+		displayFolder: Base
+		lineageTag: 2abcdff3-4457-5ef5-8eb6-e7083a819492
+
+	/// Desvio em relação ao orçado.
+	measure 'Desvio %' = DIVIDE([Desvio], ABS([Orçado]))
+		formatString: 0.0%
+		displayFolder: Base
+		lineageTag: 0fdd4367-6ffd-56dc-bc36-929e8cee546b
+
+	/// Receita bruta menos deduções.
+	measure 'Receita líquida' = CALCULATE([Realizado], dContas[ordem_grupo] <= 2)
+		formatString: """R$""\ #,0"
+		displayFolder: Resultado
+		lineageTag: da4e5aea-237d-56f0-89da-e16445c212a8
+
+	/// Receita líquida no mesmo período do ano anterior.
+	measure 'Receita líquida AA' = CALCULATE([Receita líquida], SAMEPERIODLASTYEAR(dCalendario[Data]))
+		formatString: """R$""\ #,0"
+		displayFolder: Ano anterior
+		lineageTag: 142ecb33-750c-573b-90bc-068f7ae12d48
+
+	/// Variação de Receita líquida em texto, para o cartão.
+	measure 'Receita líquida variação' =
+			VAR Atual = [Receita líquida]
+			VAR Anterior = [Receita líquida AA]
+			VAR Dif = DIVIDE(Atual - Anterior, Anterior)
+			RETURN
+				IF(
+					ISBLANK(Anterior) || ISBLANK(Atual),
+					"sem ano anterior",
+					IF(Dif >= 0, "▲ ", "▼ ") & FORMAT(ABS(Dif), "0.0%") & " vs. ano anterior"
+				)
+		displayFolder: Ano anterior
+		lineageTag: 01084ed9-70dd-5452-bbc5-e1248c08aabf
+
+	/// Soma de todas as contas do demonstrativo.
+	measure EBITDA = CALCULATE([Realizado], REMOVEFILTERS(dContas))
+		formatString: """R$""\ #,0"
+		displayFolder: Resultado
+		lineageTag: a26e3718-6a48-5cda-936f-cfdf5f45fd5a
+
+	/// EBITDA no mesmo período do ano anterior.
+	measure 'EBITDA AA' = CALCULATE([EBITDA], SAMEPERIODLASTYEAR(dCalendario[Data]))
+		formatString: """R$""\ #,0"
+		displayFolder: Ano anterior
+		lineageTag: 1f659590-17ac-5459-a63e-b995b004dc20
+
+	/// Variação de EBITDA em texto, para o cartão.
+	measure 'EBITDA variação' =
+			VAR Atual = [EBITDA]
+			VAR Anterior = [EBITDA AA]
+			VAR Dif = DIVIDE(Atual - Anterior, Anterior)
+			RETURN
+				IF(
+					ISBLANK(Anterior) || ISBLANK(Atual),
+					"sem ano anterior",
+					IF(Dif >= 0, "▲ ", "▼ ") & FORMAT(ABS(Dif), "0.0%") & " vs. ano anterior"
+				)
+		displayFolder: Ano anterior
+		lineageTag: a869c051-60ee-5ed5-a526-34d2133efa09
+
+	/// EBITDA previsto no orçamento.
+	measure 'EBITDA orçado' = CALCULATE([Orçado], REMOVEFILTERS(dContas))
+		formatString: """R$""\ #,0"
+		displayFolder: Resultado
+		lineageTag: 26bfb696-95f4-57b0-9a95-27a98482a163
+
+	/// Diferença entre o EBITDA realizado e o orçado.
+	measure 'EBITDA vs. orçado' = [EBITDA] - [EBITDA orçado]
+		formatString: """R$""\ #,0"
+		displayFolder: Resultado
+		lineageTag: 4349d510-d4c7-56bd-8bcb-a9d1db234bc0
+
+	/// Desvio do EBITDA em texto, para o cartão.
+	measure 'EBITDA vs. orçado variação' =
+			VAR Dif = DIVIDE([EBITDA vs. orçado], [EBITDA orçado])
+			RETURN
+				IF(Dif >= 0, "▲ ", "▼ ") & FORMAT(ABS(Dif), "0.0%") & " vs. orçado"
+		displayFolder: Resultado
+		lineageTag: b7299108-b8f1-55b0-855d-e6aff5af622d
+
+	/// EBITDA dividido pela receita líquida.
+	measure 'Margem EBITDA' = DIVIDE([EBITDA], [Receita líquida])
+		formatString: 0.0%
+		displayFolder: Resultado
+		lineageTag: a56547f6-3ee0-53d5-a6ec-7ea2d01fb247
+
+	/// Margem EBITDA no mesmo período do ano anterior.
+	measure 'Margem EBITDA AA' = CALCULATE([Margem EBITDA], SAMEPERIODLASTYEAR(dCalendario[Data]))
+		formatString: 0.0%
+		displayFolder: Ano anterior
+		lineageTag: 430e5f9b-29a3-56d9-a344-12221e092242
+
+	/// Variação de Margem EBITDA em texto, para o cartão.
+	measure 'Margem EBITDA variação' =
+			VAR Atual = [Margem EBITDA]
+			VAR Anterior = [Margem EBITDA AA]
+			VAR Dif = Atual - Anterior
+			RETURN
+				IF(
+					ISBLANK(Anterior) || ISBLANK(Atual),
+					"sem ano anterior",
+					IF(Dif >= 0, "▲ ", "▼ ") & FORMAT(ABS(Dif) * 100, "0.0") & " p.p." & " vs. ano anterior"
+				)
+		displayFolder: Ano anterior
+		lineageTag: 6594251d-8624-5a05-b814-c7a47058f308
+
+	/// Peso das despesas na receita líquida.
+	measure 'Despesas sobre receita' = DIVIDE(-CALCULATE([Realizado], dContas[grupo] = "Despesas"), [Receita líquida])
+		formatString: 0.0%
+		displayFolder: Resultado
+		lineageTag: 9f4c7cac-cc31-5f66-b1ff-a4c3a6533bf6
+
+	/// Despesas sobre receita no mesmo período do ano anterior.
+	measure 'Despesas sobre receita AA' = CALCULATE([Despesas sobre receita], SAMEPERIODLASTYEAR(dCalendario[Data]))
+		formatString: 0.0%
+		displayFolder: Ano anterior
+		lineageTag: 5d7ae890-5ffc-56e6-b7d8-573ec8de8297
+
+	/// Variação de Despesas sobre receita em texto, para o cartão.
+	measure 'Despesas sobre receita variação' =
+			VAR Atual = [Despesas sobre receita]
+			VAR Anterior = [Despesas sobre receita AA]
+			VAR Dif = Atual - Anterior
+			RETURN
+				IF(
+					ISBLANK(Anterior) || ISBLANK(Atual),
+					"sem ano anterior",
+					IF(Dif >= 0, "▲ ", "▼ ") & FORMAT(ABS(Dif) * 100, "0.0") & " p.p." & " vs. ano anterior"
+				)
+		displayFolder: Ano anterior
+		lineageTag: 7c916d66-9aa9-5f75-8f4d-4571c3431273
+
+	/// Negativo significa gasto acima do orçado.
+	measure 'Custos e despesas: desvio' = CALCULATE([Desvio], KEEPFILTERS(dContas[ordem_grupo] >= 3))
+		formatString: """R$""\ #,0"
+		displayFolder: Base
+		lineageTag: 8ff628fb-9299-55d9-94bf-462826f61ddf
+
+	column Vazia
+		dataType: string
+		isHidden
+		lineageTag: 916d7b67-60d2-5dd2-80b7-11b35384017b
+		summarizeBy: none
+		sourceColumn: Vazia
+
+		annotation SummarizationSetBy = User
+
+	partition _Medidas = m
+		mode: import
+		source =
+				let
+					Fonte = #table(type table [Vazia = text], {})
+				in
+					Fonte

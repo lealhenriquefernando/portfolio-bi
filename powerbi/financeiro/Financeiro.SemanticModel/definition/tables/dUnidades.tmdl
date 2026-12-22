@@ -1,0 +1,30 @@
+table dUnidades
+	lineageTag: 7d5f5f33-8e61-51f8-a44c-a582b9315eec
+
+	column unidade_id
+		dataType: int64
+		isHidden
+		lineageTag: a6b0e9c7-b52d-5ed8-bc32-266ac720e8e0
+		summarizeBy: none
+		sourceColumn: unidade_id
+
+		annotation SummarizationSetBy = User
+
+	column unidade
+		dataType: string
+		lineageTag: a239ca3e-debe-51c7-94c5-97d0eba3d6e3
+		summarizeBy: none
+		sourceColumn: unidade
+
+		annotation SummarizationSetBy = User
+
+	partition dUnidades = m
+		mode: import
+		source =
+				let
+					Fonte = Csv.Document(Web.Contents(UrlBase, [RelativePath = "financeiro/dUnidades.csv"]), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.None]),
+					Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),
+					Vazios = Table.ReplaceValue(Cabecalho, "", null, Replacer.ReplaceValue, Table.ColumnNames(Cabecalho)),
+					Tipos = Table.TransformColumnTypes(Vazios, {{"unidade_id", Int64.Type}, {"unidade", type text}}, "en-US")
+				in
+					Tipos

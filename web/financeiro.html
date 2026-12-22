@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Financeiro: orçado x realizado até o EBITDA | Portfólio de BI</title>
+<meta name="description" content="Orçado x realizado, EBITDA e desvios por conta.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/bi.css">
+</head>
+<body>
+<div class="casca">
+<header class="topo"><a href="../index.html">Portfólio de BI · Fernando Leal</a><nav aria-label="Dashboards"><a href="gestao-agil.html">Gestão ágil</a><a href="comercial.html">Comercial</a><a href="financeiro.html" aria-current="page">Financeiro</a><a href="operacao.html">Operação</a></nav></header>
+<main>
+<h1>Financeiro: orçado x realizado até o EBITDA</h1>
+<p class="sub">Explica por que o resultado ficou acima ou abaixo do orçamento e qual conta causou o desvio.</p>
+<div class="filtros" id="filtros"></div>
+<div class="kpis" id="kpis"></div>
+<div class="grade">
+  <section class="cartao g7" id="c1"></section>
+  <section class="cartao g5" id="c2"></section>
+  <section class="cartao g12" id="c3"></section>
+  <section class="cartao g12" id="c4"></section>
+  <section class="achados" id="achados"></section>
+</div>
+</main>
+<footer class="rodape">Dados fictícios, gerados por <a href="https://github.com/lealhenriquefernando/portfolio-bi/blob/main/scripts/gerar_dados.py">script</a>, de janeiro de 2025 a novembro de 2026. A comparação de 2026 usa os mesmos meses de 2025. <a href="https://github.com/lealhenriquefernando/portfolio-bi/tree/main/powerbi/financeiro">Ver o projeto Power BI deste tema</a>.</footer>
+</div>
+<script src="assets/bi.js"></script>
+<script>
+BI.iniciar(async () => {
+  const { num, pct, reais, soma, div } = BI, P = "../dados/financeiro/";
+  const [contas, unids, base] = await Promise.all([BI.csv(P + "dContas.csv", ["conta_id", "ordem_grupo", "sinal"]), BI.csv(P + "dUnidades.csv", ["unidade_id"]), BI.csv(P + "fLancamentos.csv", ["unidade_id", "conta_id", "orcado", "realizado"])]);
+  const mc = new Map(contas.map((c) => [c.conta_id, c])), mu = new Map(unids.map((u) => [u.unidade_id, u.unidade]));
+  base.forEach((r) => { const c = mc.get(r.conta_id); Object.assign(r, { conta: c.conta, grupo: c.grupo, og: c.ordem_grupo, unidade: mu.get(r.unidade_id), R: r.realizado * c.sinal, O: r.orcado * c.sinal }); });
+  const RL = (l, k = "R") => soma(l.filter((r) => r.og <= 2), k), EB = (l, k = "R") => soma(l, k), mg = (l, k = "R") => div(EB(l, k), RL(l, k)), sinal = (v) => v == null ? "–" : (v > 0 ? "+" : "") + reais(v), GR = ["Receita bruta", "Deduções", "Custos", "Despesas"];
+  BI.filtros(document.getElementById("filtros"), [
+    { id: "ano", rotulo: "Ano", padrao: "2026", opcoes: [["2026", "2026"], ["2025", "2025"]] },
+    { id: "tri", rotulo: "Trimestre", opcoes: [1, 2, 3, 4].map((t) => [t, t + "º trimestre"]) },
+    { id: "unidade", rotulo: "Unidade", todos: "Todas", opcoes: unids.map((u) => [u.unidade, u.unidade]) }], (e) => {
+    const bu = base.filter((r) => e.unidade === "todos" || r.unidade === e.unidade), b = bu.filter((r) => e.tri === "todos" || Math.ceil(BI.mes(r.data) / 3) === +e.tri);
+    const f = b.filter(BI.noAno("data", e.ano)), a = b.filter(BI.anterior("data", e.ano)), t = a.length, desp = (l) => -div(soma(l.filter((r) => r.og === 4), "R"), RL(l));
+    BI.kpis(document.getElementById("kpis"), [
+      { rotulo: "Receita líquida", valor: reais(RL(f)), delta: t && { v: RL(f) / RL(a) - 1, tipo: "pct" } },
+      { rotulo: "EBITDA", valor: reais(EB(f)), delta: t && { v: EB(f) / EB(a) - 1, tipo: "pct" } },
+      { rotulo: "Margem EBITDA", valor: pct(mg(f)), delta: { v: t ? mg(f) - mg(a) : null, tipo: "pp" } },
+      { rotulo: "EBITDA vs. orçado", valor: sinal(EB(f) - EB(f, "O")), delta: { v: EB(f) / EB(f, "O") - 1, tipo: "pct", contra: "vs. orçado" } },
+      { rotulo: "Despesas / receita líquida", valor: pct(desp(f)), delta: { v: t ? desp(f) - desp(a) : null, tipo: "pp", alta: "ruim" } }]);
+    const dg = (g) => { const l = f.filter((r) => r.grupo === g); return soma(l, "R") - soma(l, "O"); };
+    const ps = [{ nome: "Orçado", v: EB(f, "O"), total: true }, ...GR.map((g) => ({ nome: g.replace(" bruta", ""), v: dg(g) })), { nome: "Realizado", v: EB(f), total: true }];
+    BI.cartao("c1", { titulo: "Do EBITDA orçado ao realizado", nota: "Quanto cada grupo somou ou tirou do resultado. O eixo não começa em zero.", legenda: [{ nome: "EBITDA", cor: "--s1" }, { nome: "Ajudou o resultado", cor: "--s3" }, { nome: "Prejudicou", cor: "--s2" }], tabela: { colunas: [{ t: "Etapa" }, { t: "Valor", n: 1, f: reais }], linhas: ps.map((p) => [p.nome, p.v]) }, desenhar: BI.ponte(ps, { f: reais, fc: (v) => num(v / 1e6, 2) }) });
+    const dc = contas.filter((c) => c.ordem_grupo > 2).map((c) => { const l = f.filter((r) => r.conta === c.conta), v = soma(l, "R") - soma(l, "O"); return { nome: c.conta, v: [v], cor: v >= 0 ? "--s3" : "--s2", extra: ["Orçado: " + reais(soma(l, "orcado")), "Realizado: " + reais(soma(l, "realizado"))] }; }).sort((x, y) => x.v[0] - y.v[0]);
+    BI.cartao("c2", { titulo: "Desvio por conta de custo e despesa", nota: "Negativo significa gasto acima do orçado.", tabela: { colunas: [{ t: "Conta" }, { t: "Efeito no resultado", n: 1, f: sinal }], linhas: dc.map((i) => [i.nome, i.v[0]]) }, desenhar: BI.barras(dc, [{ nome: "Efeito no resultado", cor: "--s2" }], { f: sinal, diverg: true, e: 148, d: 84, passo: 36 }) });
+    const r = BI.mensal(b, "data", e.ano, EB), o = BI.mensal(b, "data", e.ano, (l) => EB(l, "O")), s = [{ nome: "Realizado", v: r.series[0].v, cor: "--s1" }, { nome: "Orçado", v: o.series[0].v, marca: true }];
+    BI.cartao("c3", { titulo: "EBITDA mensal", nota: "Coluna abaixo do traço indica mês pior que o orçado.", legenda: BI.legenda(s), tabela: BI.tabelaSerie(r.x, s, reais), desenhar: BI.colunas(r.x, s, { f: reais }) });
+    const ln = [], tot = [], rl = RL(f), add = (n, l, T) => { if (T) tot.push(ln.length); const R = soma(l, "R"), O = soma(l, "O"); ln.push([n, O, R, R - O, O ? (R - O) / Math.abs(O) : null, div(R, rl)]); };
+    GR.forEach((g) => { contas.filter((c) => c.grupo === g).forEach((c) => add(c.conta, f.filter((r) => r.conta === c.conta))); if (g === "Deduções") add("Receita líquida", f.filter((r) => r.og <= 2), 1); if (g === "Custos") add("Lucro bruto", f.filter((r) => r.og <= 3), 1); }); add("EBITDA", f, 1);
+    const cl = (v) => Math.abs(v) < 1e-9 ? "" : v > 0 ? "bom" : "ruim";
+    BI.cartao("c4", { titulo: "Demonstrativo de resultado", nota: "Contas redutoras aparecem negativas. Desvio positivo é sempre favorável.", tabela: { colunas: [{ t: "Conta" }, { t: "Orçado", n: 1, f: reais }, { t: "Realizado", n: 1, f: reais }, { t: "Desvio", n: 1, f: sinal, classe: cl }, { t: "Desvio %", n: 1, f: pct, classe: cl }, { t: "% da receita líquida", n: 1, f: pct }], linhas: ln, tot } });
+  });
+  const s2 = base.filter((r) => r.data >= "2026-07"), s1 = base.filter((r) => r.data >= "2026-01" && r.data < "2026-07"), fr = s2.filter((r) => r.conta === "Fretes e logística"), dv = (l) => soma(l, "R") - soma(l, "O");
+  BI.achados([
+    `O 1º semestre de 2026 fechou <b>${sinal(dv(s1))}</b> em relação ao orçado. De julho a novembro o desvio virou para <b>${sinal(dv(s2))}</b>.`,
+    `A virada vem de uma conta só: fretes e logística ficaram <b>${pct(soma(fr, "realizado") / soma(fr, "orcado") - 1, 0)}</b> acima do orçado desde julho, um efeito de <b>${sinal(dv(fr))}</b>.`,
+    `A receita continuou acima do plano, então olhar só para o faturamento esconderia o problema. A ação é renegociar o contrato de transporte e revisar o orçamento de 2027 com o novo preço.`]);
+});
+</script>
+</body>
+</html>

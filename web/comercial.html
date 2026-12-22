@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comercial: crescimento com ou sem margem | Portfólio de BI</title>
+<meta name="description" content="Receita, meta, margem e desconto por região, canal e produto.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/bi.css">
+</head>
+<body>
+<div class="casca">
+<header class="topo"><a href="../index.html">Portfólio de BI · Fernando Leal</a><nav aria-label="Dashboards"><a href="gestao-agil.html">Gestão ágil</a><a href="comercial.html" aria-current="page">Comercial</a><a href="financeiro.html">Financeiro</a><a href="operacao.html">Operação</a></nav></header>
+<main>
+<h1>Comercial: crescimento com ou sem margem</h1>
+<p class="sub">Mostra se a receita bate a meta, em quais regiões, e o que está acontecendo com a margem em cada canal.</p>
+<div class="filtros" id="filtros"></div>
+<div class="kpis" id="kpis"></div>
+<div class="grade">
+  <section class="cartao g7" id="c1"></section>
+  <section class="cartao g5" id="c2"></section>
+  <section class="cartao g7" id="c3"></section>
+  <section class="cartao g5" id="c4"></section>
+  <section class="cartao g12" id="c5"></section>
+  <section class="achados" id="achados"></section>
+</div>
+</main>
+<footer class="rodape">Dados fictícios, gerados por <a href="https://github.com/lealhenriquefernando/portfolio-bi/blob/main/scripts/gerar_dados.py">script</a>, de janeiro de 2025 a novembro de 2026. A comparação de 2026 usa os mesmos meses de 2025. <a href="https://github.com/lealhenriquefernando/portfolio-bi/tree/main/powerbi/comercial">Ver o projeto Power BI deste tema</a>.</footer>
+</div>
+<script src="assets/bi.js"></script>
+<script>
+BI.iniciar(async () => {
+  const { num, pct, reais, soma, div } = BI;
+  const P = "../dados/comercial/", [prods, regs, vendas, metas] = await Promise.all([BI.csv(P + "dProdutos.csv", ["produto_id", "preco_lista"]), BI.csv(P + "dRegioes.csv", ["regiao_id"]), BI.csv(P + "fVendas.csv", ["produto_id", "regiao_id", "pedidos", "quantidade", "receita", "desconto", "custo"]), BI.csv(P + "fMetas.csv", ["regiao_id", "meta_receita"])]);
+  const mp = new Map(prods.map((p) => [p.produto_id, p])), mr = new Map(regs.map((r) => [r.regiao_id, r.regiao]));
+  vendas.forEach((v) => { v.regiao = mr.get(v.regiao_id); v.produto = mp.get(v.produto_id).produto; v.categoria = mp.get(v.produto_id).categoria; }); metas.forEach((m) => { m.regiao = mr.get(m.regiao_id); });
+  const margem = (l) => div(soma(l, "receita") - soma(l, "custo"), soma(l, "receita")), CAN = ["Loja própria", "E-commerce", "Revenda"], cats = [...new Set(prods.map((p) => p.categoria))];
+  BI.filtros(document.getElementById("filtros"), [
+    { id: "ano", rotulo: "Ano", padrao: "2026", opcoes: [["2026", "2026"], ["2025", "2025"]] },
+    { id: "regiao", rotulo: "Região", todos: "Todas", opcoes: regs.map((r) => [r.regiao, r.regiao]) },
+    { id: "canal", rotulo: "Canal", opcoes: CAN.map((c) => [c, c]) },
+    { id: "categoria", rotulo: "Categoria", todos: "Todas", opcoes: cats.map((c) => [c, c]) }], (e) => {
+    const b = vendas.filter((v) => (e.regiao === "todos" || v.regiao === e.regiao) && (e.canal === "todos" || v.canal === e.canal) && (e.categoria === "todos" || v.categoria === e.categoria));
+    // A meta existe por mês e região; com filtro de canal ou categoria ela deixa de ser comparável.
+    const temMeta = e.canal === "todos" && e.categoria === "todos", mt = temMeta ? metas.filter((m) => e.regiao === "todos" || m.regiao === e.regiao) : [];
+    const f = b.filter(BI.noAno("data", e.ano)), a = b.filter(BI.anterior("data", e.ano)), m = mt.filter(BI.noAno("data", e.ano)), ma = mt.filter(BI.anterior("data", e.ano));
+    const R = soma(f, "receita"), Ra = soma(a, "receita"), at = div(R, soma(m, "meta_receita")), tk = (l) => div(soma(l, "receita"), soma(l, "pedidos")), dsc = (l) => div(soma(l, "desconto"), soma(l, "receita") + soma(l, "desconto")), dif = (g) => a.length ? g(f) - g(a) : null;
+    BI.kpis(document.getElementById("kpis"), [
+      { rotulo: "Receita", valor: reais(R), delta: a.length && { v: R / Ra - 1, tipo: "pct" } },
+      { rotulo: "Atingimento da meta", valor: temMeta ? pct(at) : "–", nota: temMeta ? undefined : "meta não existe neste recorte", delta: temMeta && ma.length ? { v: at - Ra / soma(ma, "meta_receita"), tipo: "pp" } : null },
+      { rotulo: "Margem bruta", valor: pct(margem(f)), delta: { v: dif(margem), tipo: "pp" } },
+      { rotulo: "Desconto médio", valor: pct(dsc(f)), delta: { v: dif(dsc), tipo: "pp", alta: "ruim" } },
+      { rotulo: "Ticket médio", valor: "R$ " + num(tk(f)), delta: a.length && { v: tk(f) / tk(a) - 1, tipo: "pct" } }]);
+    const r = BI.mensal(b, "data", e.ano, (l) => soma(l, "receita")), g = BI.mensal(mt, "data", e.ano, (l) => soma(l, "meta_receita")), s1 = [{ nome: "Receita", v: r.series[0].v, cor: "--s1" }, ...(temMeta ? [{ nome: "Meta", v: g.series[0].v, marca: true }] : [])];
+    BI.cartao("c1", { titulo: "Receita mensal e meta", nota: temMeta ? "Coluna abaixo do traço indica mês sem meta batida." : "A meta é definida por região, por isso some com filtro de canal ou categoria.", legenda: BI.legenda(s1), tabela: BI.tabelaSerie(r.x, s1, reais), desenhar: BI.colunas(r.x, s1, { f: reais }) });
+    const reg = regs.map((x) => { const l = f.filter((v) => v.regiao === x.regiao), q = m.filter((v) => v.regiao === x.regiao); return { nome: x.regiao, v: [temMeta ? div(soma(l, "receita"), soma(q, "meta_receita")) : soma(l, "receita")], extra: ["Receita: " + reais(soma(l, "receita"))], n: l.length }; }).filter((i) => i.n), fr = temMeta ? pct : reais;
+    BI.cartao("c2", { titulo: temMeta ? "Atingimento da meta por região" : "Receita por região", nota: temMeta ? "Receita dividida pela meta do período." : "Sem meta para este recorte.", tabela: { colunas: [{ t: "Região" }, { t: temMeta ? "Atingimento" : "Receita", n: 1, f: fr }], linhas: reg.map((i) => [i.nome, i.v[0]]) }, desenhar: BI.barras(reg, [{ nome: temMeta ? "Atingimento" : "Receita", cor: "--s1" }], { f: fr, ref: temMeta ? { v: 1, nome: "Meta" } : undefined, e: 100, d: 76 }) });
+    let x; const cor = { "Loja própria": "--s1", "E-commerce": "--s2", "Revenda": "--s3" }, sc = CAN.filter((c) => e.canal === "todos" || c === e.canal).map((c) => { const y = BI.mensal(b.filter((v) => v.canal === c), "data", e.ano, margem); x = y.x; return { nome: c, v: y.series[0].v, cor: cor[c], linha: 1 }; });
+    BI.cartao("c3", { titulo: "Margem bruta por canal", nota: "Receita menos custo, dividida pela receita. O eixo não começa em zero.", legenda: BI.legenda(sc), tabela: BI.tabelaSerie(x, sc, pct), desenhar: BI.linhas(x, sc, { f: pct }) });
+    const ct = cats.map((c) => { const l = f.filter((v) => v.categoria === c); return { nome: c, v: [soma(l, "receita")], extra: ["Margem: " + pct(margem(l))] }; }).filter((i) => i.v[0]).sort((p, q) => q.v[0] - p.v[0]);
+    BI.cartao("c4", { titulo: "Receita por categoria", nota: "Da maior para a menor.", tabela: { colunas: [{ t: "Categoria" }, { t: "Receita", n: 1, f: reais }], linhas: ct.map((i) => [i.nome, i.v[0]]) }, desenhar: BI.barras(ct, [{ nome: "Receita", cor: "--s1" }], { f: reais, e: 100, d: 84, passo: 50 }) });
+    const pr = [...BI.agrupar(f, (v) => v.produto)].map(([k, l]) => { const y = a.filter((v) => v.produto === k); return [k, l[0].categoria, soma(l, "quantidade"), soma(l, "receita"), y.length ? soma(l, "receita") / soma(y, "receita") - 1 : null, dsc(l), margem(l)]; }).sort((p, q) => q[3] - p[3]);
+    BI.cartao("c5", { titulo: "Produtos", nota: "Ordenados por receita no período.", tabela: { colunas: [{ t: "Produto" }, { t: "Categoria" }, { t: "Unidades", n: 1, f: num }, { t: "Receita", n: 1, f: reais }, { t: "Variação vs. 2025", n: 1, f: pct, classe: (v) => v == null ? "" : v >= 0 ? "bom" : "ruim" }, { t: "Desconto", n: 1, f: pct }, { t: "Margem", n: 1, f: pct }], linhas: pr } });
+  });
+  const y = (a, g) => vendas.filter((v) => BI.ano(v.data) === a && BI.mes(v.data) <= 11 && g(v)), ec = (v) => v.canal === "E-commerce", ne = (v) => v.regiao === "Nordeste", cr = (g) => soma(y(2026, g), "receita") / soma(y(2025, g), "receita") - 1, mE = margem(y(2025, ec)), perda = (mE - margem(y(2026, ec))) * soma(y(2026, ec), "receita");
+  const atg = (g) => soma(y(2026, g), "receita") / soma(metas.filter((v) => BI.ano(v.data) === 2026 && g(v)), "meta_receita");
+  BI.achados([
+    `O e-commerce cresceu <b>${pct(cr(ec), 0)}</b> em 2026, mas à custa de desconto: a margem caiu de <b>${pct(mE)}</b> para <b>${pct(margem(y(2026, ec)))}</b>. Com a margem de 2025, o canal teria gerado cerca de <b>${reais(perda)}</b> a mais.`,
+    `O Nordeste cresceu <b>${pct(cr(ne), 0)}</b> e fechou em <b>${pct(atg(ne), 0)}</b> da meta. Esse resultado esconde que Sudeste e Sul ficaram abaixo, com <b>${pct(atg((v) => v.regiao === "Sudeste"), 0)}</b> e <b>${pct(atg((v) => v.regiao === "Sul"), 0)}</b>.`,
+    `Decisões que o painel sugere: impor um teto de desconto no e-commerce e rever a distribuição da meta entre as regiões.`]);
+});
+</script>
+</body>
+</html>

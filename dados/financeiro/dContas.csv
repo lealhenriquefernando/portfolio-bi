@@ -1,0 +1,12 @@
+conta_id,conta,grupo,ordem_grupo,sinal
+1,Receita de produtos,Receita bruta,1,1
+2,Receita de serviços,Receita bruta,1,1
+3,Impostos sobre vendas,Deduções,2,-1
+4,Devoluções,Deduções,2,-1
+5,Matéria-prima,Custos,3,-1
+6,Mão de obra direta,Custos,3,-1
+7,Fretes e logística,Despesas,4,-1
+8,Pessoal administrativo,Despesas,4,-1
+9,Marketing,Despesas,4,-1
+10,Tecnologia,Despesas,4,-1
+11,Ocupação,Despesas,4,-1

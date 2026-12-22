@@ -1,0 +1,11 @@
+relationship 9ca2621a-0947-5aa7-9fb6-b5e3f75c57e7
+	fromColumn: fLancamentos.conta_id
+	toColumn: dContas.conta_id
+
+relationship e604ea3d-7ed5-5d07-8b27-8e874a810c4f
+	fromColumn: fLancamentos.unidade_id
+	toColumn: dUnidades.unidade_id
+
+relationship 65d103ec-4fc6-509a-b0cc-370d00d35d33
+	fromColumn: fLancamentos.data
+	toColumn: dCalendario.Data

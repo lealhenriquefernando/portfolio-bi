@@ -1,0 +1,46 @@
+table dLinhas
+	lineageTag: b752e6b2-de09-5cad-bfd5-a188061666bc
+
+	column linha_id
+		dataType: int64
+		isHidden
+		lineageTag: 405286c8-f4ca-5602-a362-0277835589b1
+		summarizeBy: none
+		sourceColumn: linha_id
+
+		annotation SummarizationSetBy = User
+
+	column linha
+		dataType: string
+		lineageTag: 0b3e5c30-6beb-5bbd-b460-0c60a26bb827
+		summarizeBy: none
+		sourceColumn: linha
+
+		annotation SummarizationSetBy = User
+
+	column processo
+		dataType: string
+		lineageTag: 57ecc97f-fc84-5e71-b029-767e44c1a2db
+		summarizeBy: none
+		sourceColumn: processo
+
+		annotation SummarizationSetBy = User
+
+	column pecas_hora_ideal
+		dataType: int64
+		lineageTag: 008d6379-faee-522d-b548-d9b8199223dd
+		summarizeBy: none
+		sourceColumn: pecas_hora_ideal
+
+		annotation SummarizationSetBy = User
+
+	partition dLinhas = m
+		mode: import
+		source =
+				let
+					Fonte = Csv.Document(Web.Contents(UrlBase, [RelativePath = "operacao/dLinhas.csv"]), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.None]),
+					Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),
+					Vazios = Table.ReplaceValue(Cabecalho, "", null, Replacer.ReplaceValue, Table.ColumnNames(Cabecalho)),
+					Tipos = Table.TransformColumnTypes(Vazios, {{"linha_id", Int64.Type}, {"linha", type text}, {"processo", type text}, {"pecas_hora_ideal", Int64.Type}}, "en-US")
+				in
+					Tipos

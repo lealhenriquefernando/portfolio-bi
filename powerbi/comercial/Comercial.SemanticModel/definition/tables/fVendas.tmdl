@@ -1,0 +1,102 @@
+table fVendas
+	lineageTag: 22c4e40c-3295-52a5-8efb-2cbf9966dfdf
+
+	column venda_id
+		dataType: int64
+		isHidden
+		lineageTag: 7d1f978a-bf29-5417-8991-dbe8ebfc5352
+		summarizeBy: none
+		sourceColumn: venda_id
+
+		annotation SummarizationSetBy = User
+
+	column data
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 03a62535-2e9b-5b59-a488-5ca9b18c61e1
+		summarizeBy: none
+		sourceColumn: data
+
+		annotation SummarizationSetBy = User
+
+	column produto_id
+		dataType: int64
+		isHidden
+		lineageTag: 260de0f0-1b14-594b-ace6-8e56d14be79d
+		summarizeBy: none
+		sourceColumn: produto_id
+
+		annotation SummarizationSetBy = User
+
+	column regiao_id
+		dataType: int64
+		isHidden
+		lineageTag: 43621f90-52fa-551a-995c-7d0de2a832bb
+		summarizeBy: none
+		sourceColumn: regiao_id
+
+		annotation SummarizationSetBy = User
+
+	column canal
+		dataType: string
+		lineageTag: 76e07753-cb53-5297-a62d-535533dabea6
+		summarizeBy: none
+		sourceColumn: canal
+
+		annotation SummarizationSetBy = User
+
+	column pedidos
+		dataType: int64
+		isHidden
+		lineageTag: 88a18106-b768-5a66-ae80-e8eeb9f8f2f5
+		summarizeBy: none
+		sourceColumn: pedidos
+
+		annotation SummarizationSetBy = User
+
+	column quantidade
+		dataType: int64
+		isHidden
+		lineageTag: 1b71cbdc-287b-5017-ab31-fbcd78df76d8
+		summarizeBy: none
+		sourceColumn: quantidade
+
+		annotation SummarizationSetBy = User
+
+	column receita
+		dataType: double
+		isHidden
+		lineageTag: a551d955-edea-5c12-90a7-618cb74e31a5
+		summarizeBy: none
+		sourceColumn: receita
+
+		annotation SummarizationSetBy = User
+
+	column desconto
+		dataType: double
+		isHidden
+		lineageTag: fbb3bb93-292d-5995-8ee4-bc45420aa954
+		summarizeBy: none
+		sourceColumn: desconto
+
+		annotation SummarizationSetBy = User
+
+	column custo
+		dataType: double
+		isHidden
+		lineageTag: 017d92db-7e94-5d90-bba3-bed8a04e1fd6
+		summarizeBy: none
+		sourceColumn: custo
+
+		annotation SummarizationSetBy = User
+
+	partition fVendas = m
+		mode: import
+		source =
+				let
+					Fonte = Csv.Document(Web.Contents(UrlBase, [RelativePath = "comercial/fVendas.csv"]), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.None]),
+					Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),
+					Vazios = Table.ReplaceValue(Cabecalho, "", null, Replacer.ReplaceValue, Table.ColumnNames(Cabecalho)),
+					Tipos = Table.TransformColumnTypes(Vazios, {{"venda_id", Int64.Type}, {"data", type date}, {"produto_id", Int64.Type}, {"regiao_id", Int64.Type}, {"canal", type text}, {"pedidos", Int64.Type}, {"quantidade", Int64.Type}, {"receita", type number}, {"desconto", type number}, {"custo", type number}}, "en-US")
+				in
+					Tipos

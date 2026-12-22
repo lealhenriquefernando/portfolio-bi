@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gestão ágil: onde o tempo das demandas é gasto | Portfólio de BI</title>
+<meta name="description" content="Lead time, cycle time, vazão e gargalos de quatro times de tecnologia.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/bi.css">
+</head>
+<body>
+<div class="casca">
+<header class="topo"><a href="../index.html">Portfólio de BI · Fernando Leal</a><nav aria-label="Dashboards"><a href="gestao-agil.html" aria-current="page">Gestão ágil</a><a href="comercial.html">Comercial</a><a href="financeiro.html">Financeiro</a><a href="operacao.html">Operação</a></nav></header>
+<main>
+<h1>Gestão ágil: onde o tempo das demandas é gasto</h1>
+<p class="sub">Acompanha o fluxo de quatro times de tecnologia, da entrada do pedido à entrega, para mostrar gargalos e o efeito de mudanças no processo.</p>
+<div class="filtros" id="filtros"></div>
+<div class="kpis" id="kpis"></div>
+<div class="grade">
+  <section class="cartao g7" id="c1"></section>
+  <section class="cartao g5" id="c2"></section>
+  <section class="cartao g7" id="c3"></section>
+  <section class="cartao g5" id="c4"></section>
+  <section class="cartao g12" id="c5"></section>
+  <section class="achados" id="achados"></section>
+</div>
+</main>
+<footer class="rodape">Dados fictícios, gerados por <a href="https://github.com/lealhenriquefernando/portfolio-bi/blob/main/scripts/gerar_dados.py">script</a>, de janeiro de 2025 a novembro de 2026. A comparação de 2026 usa os mesmos meses de 2025. <a href="https://github.com/lealhenriquefernando/portfolio-bi/tree/main/powerbi/gestao-agil">Ver o projeto Power BI deste tema</a>.</footer>
+</div>
+<script src="assets/bi.js"></script>
+<script>
+BI.iniciar(async () => {
+  const { num, pct, mediana, dias, soma, div } = BI, dia = (v) => v == null ? "–" : num(v, v % 1 ? 1 : 0) + " d";
+  const HOJE = "2026-11-30", ORDEM = ["Backlog", "Em desenvolvimento", "Homologação"];
+  const [times, base] = await Promise.all([BI.csv("../dados/gestao-agil/dTimes.csv", ["time_id"]), BI.csv("../dados/gestao-agil/fDemandas.csv", ["time_id", "pontos"])]);
+  const nome = new Map(times.map((t) => [t.time_id, t.time]));
+  base.forEach((r) => { r.time = nome.get(r.time_id); if (r.data_conclusao) { r.lead = dias(r.data_entrada, r.data_conclusao); r.cycle = dias(r.data_inicio, r.data_conclusao); r.fila = dias(r.data_entrada, r.data_inicio); r.dev = dias(r.data_inicio, r.data_homologacao); r.hom = dias(r.data_homologacao, r.data_conclusao); r.ok = r.data_conclusao <= r.data_prazo; } });
+  const med = (l, k) => mediana(l.map((r) => r[k])), noPrazo = (l) => div(l.filter((r) => r.ok).length, l.length);
+  BI.filtros(document.getElementById("filtros"), [
+    { id: "ano", rotulo: "Ano", padrao: "2026", opcoes: [["2026", "2026"], ["2025", "2025"]] },
+    { id: "time", rotulo: "Time", opcoes: times.map((t) => [t.time, t.time]) },
+    { id: "prioridade", rotulo: "Prioridade", todos: "Todas", opcoes: ["Alta", "Média", "Baixa"].map((p) => [p, p]) }], (e) => {
+    const b = base.filter((r) => (e.time === "todos" || r.time === e.time) && (e.prioridade === "todos" || r.prioridade === e.prioridade));
+    const f = b.filter(BI.noAno("data_conclusao", e.ano)), a = b.filter(BI.anterior("data_conclusao", e.ano)), abertas = b.filter((r) => ORDEM.includes(r.status));
+    const dl = (k) => a.length ? med(f, k) - med(a, k) : null;
+    BI.kpis(document.getElementById("kpis"), [
+      { rotulo: "Demandas entregues", valor: num(f.length), delta: a.length && { v: f.length / a.length - 1, tipo: "pct" } },
+      { rotulo: "Lead time mediano", valor: dia(med(f, "lead")), delta: { v: dl("lead"), tipo: "abs", un: "d", alta: "ruim" } },
+      { rotulo: "Cycle time mediano", valor: dia(med(f, "cycle")), delta: { v: dl("cycle"), tipo: "abs", un: "d", alta: "ruim" } },
+      { rotulo: "Entregas no prazo", valor: pct(noPrazo(f)), delta: { v: a.length ? noPrazo(f) - noPrazo(a) : null, tipo: "pp" } },
+      { rotulo: "Demandas abertas", valor: num(abertas.length), nota: "posição em 30/11/2026" }]);
+    let s = BI.mensal(b, "data_conclusao", e.ano, (l) => med(l, "lead"));
+    BI.cartao("c1", { titulo: "Lead time mediano por mês de entrega", nota: "Dias entre a entrada do pedido e a entrega. Quanto menor, melhor.", legenda: BI.legenda(s.series), tabela: BI.tabelaSerie(s.x, s.series, dia), desenhar: BI.linhas(s.x, s.series, { f: dia, fe: num, zero: true }) });
+    const et = [{ nome: "Fila", cor: "--mudo" }, { nome: "Desenvolvimento", cor: "--s1" }, { nome: "Homologação", cor: "--s2" }], md = (l, k) => div(soma(l, k), l.length);
+    const it = times.map((t) => { const l = f.filter((r) => r.time === t.time); return { nome: t.time, l, v: [md(l, "fila"), md(l, "dev"), md(l, "hom")] }; }).filter((i) => i.l.length);
+    BI.cartao("c2", { titulo: "Onde o tempo é gasto em cada time", nota: "Média de dias por etapa nas demandas entregues.", legenda: BI.legenda(et), tabela: { colunas: [{ t: "Time" }, ...et.map((x) => ({ t: x.nome, n: 1, f: (v) => num(v, 1) }))], linhas: it.map((i) => [i.nome, ...i.v]) }, desenhar: BI.barras(it, et, { f: (v) => num(v, 1) + " d", empilhar: true, passo: 52 }) });
+    const en = BI.mensal(b, "data_entrada", e.ano, (l) => l.length), sa = BI.mensal(b, "data_conclusao", e.ano, (l) => l.length), io = [{ nome: "Entraram", v: en.series[0].v, cor: "--mudo" }, { nome: "Entregues", v: sa.series[0].v, cor: "--s1" }];
+    BI.cartao("c3", { titulo: "Demandas que entraram e que foram entregues", nota: "Quando a entrada supera a entrega, a fila cresce.", legenda: BI.legenda(io), tabela: BI.tabelaSerie(en.x, io, num), desenhar: BI.colunas(en.x, io, { f: num }) });
+    const ti = ["História", "Melhoria", "Defeito", "Débito técnico"].map((t) => { const l = f.filter((r) => r.tipo === t); return { nome: t, v: [div(l.length, f.length)], extra: [num(l.length) + " demandas"] }; }).filter((i) => i.v[0]);
+    BI.cartao("c4", { titulo: "No que os times trabalharam", nota: "Participação de cada tipo nas entregas.", tabela: { colunas: [{ t: "Tipo" }, { t: "Participação", n: 1, f: pct }], linhas: ti.map((i) => [i.nome, i.v[0]]) }, desenhar: BI.barras(ti, [{ nome: "Participação", cor: "--s1" }], { f: pct, e: 110, passo: 50 }) });
+    const at = abertas.map((r) => [r.demanda_id, r.time, r.tipo, r.prioridade, r.status, dias(r.data_entrada, HOJE), dias(HOJE, r.data_prazo)]).sort((x, y) => y[5] - x[5]).slice(0, 10);
+    BI.cartao("c5", { titulo: "Demandas abertas há mais tempo", nota: "As dez mais antigas em 30/11/2026. Prazo negativo indica atraso.", tabela: { colunas: [{ t: "Demanda" }, { t: "Time" }, { t: "Tipo" }, { t: "Prioridade" }, { t: "Status" }, { t: "Idade (dias)", n: 1, f: num }, { t: "Dias até o prazo", n: 1, f: num, classe: (v) => v < 0 ? "ruim" : "" }], linhas: at } });
+  });
+  const per = (i, z, k = "lead") => med(base.filter((r) => r.data_conclusao >= i && r.data_conclusao <= z), k), pz = (i, z) => noPrazo(base.filter((r) => r.data_conclusao >= i && r.data_conclusao <= z));
+  const hom = (d) => { const l = base.filter((r) => r.hom != null && (r.time === "Plataforma de Dados") === d); return soma(l, "hom") / l.length; };
+  BI.achados([
+    `O limite de trabalho em andamento, adotado em março de 2026, encurtou a fila: o lead time mediano foi de <b>${dia(per("2025-07-01", "2025-12-31"))}</b> no 2º semestre de 2025 para <b>${dia(per("2026-07-01", "2026-11-30"))}</b> de julho a novembro de 2026.`,
+    `As entregas no prazo passaram de <b>${pct(pz("2025-07-01", "2025-12-31"), 0)}</b> para <b>${pct(pz("2026-07-01", "2026-11-30"), 0)}</b> nos mesmos períodos.`,
+    `A Plataforma de Dados espera em média <b>${num(hom(true), 1)} dias</b> em homologação, contra <b>${num(hom(false), 1)}</b> nos outros times. O próximo ganho está em validar junto com a área usuária, não em desenvolver mais rápido.`]);
+});
+</script>
+</body>
+</html>

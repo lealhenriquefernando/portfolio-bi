@@ -1,0 +1,82 @@
+table dCalendario
+	lineageTag: 1ff81998-f1f9-54c2-978c-f4d910ba5d9e
+	dataCategory: Time
+
+	column Data
+		dataType: dateTime
+		isKey
+		formatString: dd/mm/yyyy
+		lineageTag: 4d818e6c-a635-5fbe-b20f-e1081222987a
+		summarizeBy: none
+		sourceColumn: Data
+
+		annotation SummarizationSetBy = User
+
+	column Ano
+		dataType: int64
+		lineageTag: 763f6c7b-6897-541b-bd26-17a931bc8dd9
+		summarizeBy: none
+		sourceColumn: Ano
+
+		annotation SummarizationSetBy = User
+
+	column 'Mês'
+		dataType: string
+		lineageTag: 61e1dab4-4c49-5c3f-ad40-c979a442e2c0
+		summarizeBy: none
+		sourceColumn: Mês
+		sortByColumn: MesNumero
+
+		annotation SummarizationSetBy = User
+
+	column MesNumero
+		dataType: int64
+		isHidden
+		lineageTag: 42d63c69-8de5-5209-959d-688e594f1bb2
+		summarizeBy: none
+		sourceColumn: MesNumero
+
+		annotation SummarizationSetBy = User
+
+	column 'Ano e mês'
+		dataType: string
+		lineageTag: d2e3116d-ac62-52ba-b101-1cab8dc80fb7
+		summarizeBy: none
+		sourceColumn: Ano e mês
+		sortByColumn: AnoMesOrdem
+
+		annotation SummarizationSetBy = User
+
+	column AnoMesOrdem
+		dataType: int64
+		isHidden
+		lineageTag: aa5a029b-86be-5b91-84ec-21e55a952c2f
+		summarizeBy: none
+		sourceColumn: AnoMesOrdem
+
+		annotation SummarizationSetBy = User
+
+	column Trimestre
+		dataType: string
+		lineageTag: 0ac4f1d6-c42b-546c-8a9c-566aeca6a093
+		summarizeBy: none
+		sourceColumn: Trimestre
+
+		annotation SummarizationSetBy = User
+
+	partition dCalendario = m
+		mode: import
+		source =
+				let
+					Inicio = #date(2025, 1, 1),
+					Fim = #date(2026, 11, 30),
+					Lista = List.Dates(Inicio, Duration.Days(Fim - Inicio) + 1, #duration(1, 0, 0, 0)),
+					Base = Table.FromList(Lista, Splitter.SplitByNothing(), type table [Data = date]),
+					Ano = Table.AddColumn(Base, "Ano", each Date.Year([Data]), Int64.Type),
+					Numero = Table.AddColumn(Ano, "MesNumero", each Date.Month([Data]), Int64.Type),
+					Mes = Table.AddColumn(Numero, "Mês", each Date.ToText([Data], "MMM", "pt-BR"), type text),
+					AnoMes = Table.AddColumn(Mes, "Ano e mês", each Date.ToText([Data], "MMM/yy", "pt-BR"), type text),
+					Ordem = Table.AddColumn(AnoMes, "AnoMesOrdem", each [Ano] * 100 + [MesNumero], Int64.Type),
+					Trimestre = Table.AddColumn(Ordem, "Trimestre", each Text.From(Date.QuarterOfYear([Data])) & "º trimestre", type text)
+				in
+					Trimestre

@@ -1,0 +1,175 @@
+table _Medidas
+	lineageTag: e1afbb1b-8dde-52ab-ad61-a43ee5a71c45
+
+	/// Demandas concluídas, pela data de conclusão.
+	measure 'Demandas entregues' = CALCULATE(COUNTROWS(fDemandas), fDemandas[status] = "Concluído")
+		formatString: #,0
+		displayFolder: Vazão
+		lineageTag: 46826f8c-6275-52da-b963-22c59aa81ff4
+
+	/// Demandas entregues no mesmo período do ano anterior.
+	measure 'Demandas entregues AA' = CALCULATE([Demandas entregues], SAMEPERIODLASTYEAR(dCalendario[Data]))
+		formatString: #,0
+		displayFolder: Ano anterior
+		lineageTag: 3a03e0aa-6c91-5b13-8fd4-2088e1eadef3
+
+	/// Variação de Demandas entregues em texto, para o cartão.
+	measure 'Demandas entregues variação' =
+			VAR Atual = [Demandas entregues]
+			VAR Anterior = [Demandas entregues AA]
+			VAR Dif = DIVIDE(Atual - Anterior, Anterior)
+			RETURN
+				IF(
+					ISBLANK(Anterior) || ISBLANK(Atual),
+					"sem ano anterior",
+					IF(Dif >= 0, "▲ ", "▼ ") & FORMAT(ABS(Dif), "0.0%") & " vs. ano anterior"
+				)
+		displayFolder: Ano anterior
+		lineageTag: e5a0325d-7546-5daa-b5e5-f067cb523ba4
+
+	/// Demandas pela data de entrada, usando a relação inativa.
+	measure 'Demandas que entraram' = CALCULATE(COUNTROWS(fDemandas), USERELATIONSHIP(fDemandas[data_entrada], dCalendario[Data]))
+		formatString: #,0
+		displayFolder: Vazão
+		lineageTag: e7bd5d08-a669-5355-b040-6fccf453b19c
+
+	/// Posição em 30/11/2026: ignora o filtro de período.
+	measure 'Demandas abertas' = CALCULATE(COUNTROWS(fDemandas), fDemandas[status] IN {"Backlog", "Em desenvolvimento", "Homologação"}, REMOVEFILTERS(dCalendario))
+		formatString: #,0
+		displayFolder: Vazão
+		lineageTag: ca0fac47-1683-56e8-ad12-b0782cd70acb
+
+	/// Dias entre a entrada e a entrega. Mediana, para não distorcer com casos extremos.
+	measure 'Lead time mediano' = MEDIAN(fDemandas[lead_time])
+		formatString: #,0.0" d"
+		displayFolder: Tempo
+		lineageTag: 01b99898-7328-5bcd-9cd7-9a35430baa34
+
+	/// Lead time mediano no mesmo período do ano anterior.
+	measure 'Lead time mediano AA' = CALCULATE([Lead time mediano], SAMEPERIODLASTYEAR(dCalendario[Data]))
+		formatString: #,0.0" d"
+		displayFolder: Ano anterior
+		lineageTag: 2fffc3f5-9f7a-5b1f-8b75-e11822adb20e
+
+	/// Variação de Lead time mediano em texto, para o cartão.
+	measure 'Lead time mediano variação' =
+			VAR Atual = [Lead time mediano]
+			VAR Anterior = [Lead time mediano AA]
+			VAR Dif = Atual - Anterior
+			RETURN
+				IF(
+					ISBLANK(Anterior) || ISBLANK(Atual),
+					"sem ano anterior",
+					IF(Dif >= 0, "▲ ", "▼ ") & FORMAT(ABS(Dif), "0.0") & " d" & " vs. ano anterior"
+				)
+		displayFolder: Ano anterior
+		lineageTag: 4cd43b4b-8d45-5718-aea9-c935fa20152c
+
+	/// Dias entre o início do desenvolvimento e a entrega.
+	measure 'Cycle time mediano' = MEDIAN(fDemandas[cycle_time])
+		formatString: #,0.0" d"
+		displayFolder: Tempo
+		lineageTag: c0c4afff-7004-588c-b347-6730dd29ee7f
+
+	/// Cycle time mediano no mesmo período do ano anterior.
+	measure 'Cycle time mediano AA' = CALCULATE([Cycle time mediano], SAMEPERIODLASTYEAR(dCalendario[Data]))
+		formatString: #,0.0" d"
+		displayFolder: Ano anterior
+		lineageTag: c4abf487-121a-5e97-997a-5f33b2a3f4f4
+
+	/// Variação de Cycle time mediano em texto, para o cartão.
+	measure 'Cycle time mediano variação' =
+			VAR Atual = [Cycle time mediano]
+			VAR Anterior = [Cycle time mediano AA]
+			VAR Dif = Atual - Anterior
+			RETURN
+				IF(
+					ISBLANK(Anterior) || ISBLANK(Atual),
+					"sem ano anterior",
+					IF(Dif >= 0, "▲ ", "▼ ") & FORMAT(ABS(Dif), "0.0") & " d" & " vs. ano anterior"
+				)
+		displayFolder: Ano anterior
+		lineageTag: f8567644-3d53-5eca-a565-b42e11506499
+
+	/// Média de dias esperando para começar.
+	measure 'Dias em fila' = AVERAGE(fDemandas[dias_fila])
+		formatString: #,0.0
+		displayFolder: Tempo
+		lineageTag: 5826b721-9b72-5175-ba7b-cf6ff5d881ba
+
+	/// Média de dias em desenvolvimento.
+	measure 'Dias em desenvolvimento' = AVERAGE(fDemandas[dias_desenvolvimento])
+		formatString: #,0.0
+		displayFolder: Tempo
+		lineageTag: fd5d9066-5140-5b74-9217-93853bd3a35b
+
+	/// Média de dias em homologação.
+	measure 'Dias em homologação' = AVERAGE(fDemandas[dias_homologacao])
+		formatString: #,0.0
+		displayFolder: Tempo
+		lineageTag: c99e9018-1694-564a-ba7f-3c0823f6a405
+
+	/// Entregas concluídas até a data prometida.
+	measure 'Entregas no prazo' = DIVIDE(SUM(fDemandas[no_prazo]), [Demandas entregues])
+		formatString: 0.0%
+		displayFolder: Prazo
+		lineageTag: df1e08c1-094a-51d5-9047-602a57b0ea3f
+
+	/// Entregas no prazo no mesmo período do ano anterior.
+	measure 'Entregas no prazo AA' = CALCULATE([Entregas no prazo], SAMEPERIODLASTYEAR(dCalendario[Data]))
+		formatString: 0.0%
+		displayFolder: Ano anterior
+		lineageTag: 25ca3195-20dc-5e1e-8cab-b06a7cfe8007
+
+	/// Variação de Entregas no prazo em texto, para o cartão.
+	measure 'Entregas no prazo variação' =
+			VAR Atual = [Entregas no prazo]
+			VAR Anterior = [Entregas no prazo AA]
+			VAR Dif = Atual - Anterior
+			RETURN
+				IF(
+					ISBLANK(Anterior) || ISBLANK(Atual),
+					"sem ano anterior",
+					IF(Dif >= 0, "▲ ", "▼ ") & FORMAT(ABS(Dif) * 100, "0.0") & " p.p." & " vs. ano anterior"
+				)
+		displayFolder: Ano anterior
+		lineageTag: b1a89268-40ee-59bc-9617-52d9352e53d1
+
+	/// Dias desde a entrada, só para demandas abertas.
+	measure 'Idade em dias' =
+			CALCULATE(
+				MAXX(fDemandas, DATEDIFF(fDemandas[data_entrada], DATE(2026, 11, 30), DAY)),
+				fDemandas[status] IN {"Backlog", "Em desenvolvimento", "Homologação"},
+				REMOVEFILTERS(dCalendario)
+			)
+		formatString: #,0
+		displayFolder: Prazo
+		lineageTag: 91740fb7-328b-5a1d-b8bc-f835cbd0f4e8
+
+	/// Negativo indica atraso. Só para demandas abertas.
+	measure 'Dias até o prazo' =
+			CALCULATE(
+				MINX(fDemandas, DATEDIFF(DATE(2026, 11, 30), fDemandas[data_prazo], DAY)),
+				fDemandas[status] IN {"Backlog", "Em desenvolvimento", "Homologação"},
+				REMOVEFILTERS(dCalendario)
+			)
+		formatString: #,0
+		displayFolder: Prazo
+		lineageTag: dba1526c-3c93-5a80-9394-e16a7c8a6c6c
+
+	column Vazia
+		dataType: string
+		isHidden
+		lineageTag: 54a9e9ef-ca33-57bd-97ad-ab9df6a2a8d0
+		summarizeBy: none
+		sourceColumn: Vazia
+
+		annotation SummarizationSetBy = User
+
+	partition _Medidas = m
+		mode: import
+		source =
+				let
+					Fonte = #table(type table [Vazia = text], {})
+				in
+					Fonte

@@ -1,0 +1,38 @@
+table dTimes
+	lineageTag: a11c7cdf-f477-5a70-9515-ef57b6e93f8b
+
+	column time_id
+		dataType: int64
+		isHidden
+		lineageTag: 5e580656-35e5-54d9-88b3-96167345ede4
+		summarizeBy: none
+		sourceColumn: time_id
+
+		annotation SummarizationSetBy = User
+
+	column time
+		dataType: string
+		lineageTag: 94b45535-16a5-545d-b8ef-9c8e5e4c16c7
+		summarizeBy: none
+		sourceColumn: time
+
+		annotation SummarizationSetBy = User
+
+	column pessoas
+		dataType: int64
+		lineageTag: 075db346-c7a8-507f-99a4-46e56f01e8f0
+		summarizeBy: none
+		sourceColumn: pessoas
+
+		annotation SummarizationSetBy = User
+
+	partition dTimes = m
+		mode: import
+		source =
+				let
+					Fonte = Csv.Document(Web.Contents(UrlBase, [RelativePath = "gestao-agil/dTimes.csv"]), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.None]),
+					Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),
+					Vazios = Table.ReplaceValue(Cabecalho, "", null, Replacer.ReplaceValue, Table.ColumnNames(Cabecalho)),
+					Tipos = Table.TransformColumnTypes(Vazios, {{"time_id", Int64.Type}, {"time", type text}, {"pessoas", Int64.Type}}, "en-US")
+				in
+					Tipos

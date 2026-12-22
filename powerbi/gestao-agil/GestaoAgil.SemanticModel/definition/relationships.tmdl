@@ -1,0 +1,12 @@
+relationship 93c4c992-7568-5ed9-a757-f19d9cad22c0
+	fromColumn: fDemandas.time_id
+	toColumn: dTimes.time_id
+
+relationship 424d06e3-85cb-52f9-8303-a29a8d879947
+	fromColumn: fDemandas.data_conclusao
+	toColumn: dCalendario.Data
+
+relationship 2eeaed8a-fa9b-59cf-9555-e666ce709fc2
+	isActive: false
+	fromColumn: fDemandas.data_entrada
+	toColumn: dCalendario.Data

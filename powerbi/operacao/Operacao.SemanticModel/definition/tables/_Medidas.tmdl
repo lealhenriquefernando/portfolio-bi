@@ -1,0 +1,191 @@
+table _Medidas
+	lineageTag: 33e2eff3-07fc-5f8d-8e7e-e5d2f7a9ae15
+
+	/// Peças aprovadas na qualidade.
+	measure 'Peças boas' = SUM(fProducao[pecas_boas])
+		formatString: #,0
+		displayFolder: Produção
+		lineageTag: 465201e0-cb99-582d-8094-3077369b0060
+
+	/// Total de peças, com refugo.
+	measure 'Peças produzidas' = SUM(fProducao[pecas_produzidas])
+		formatString: #,0
+		displayFolder: Produção
+		lineageTag: 514efc24-9e5e-521b-9adc-5b49dbdf5451
+
+	/// Peças possíveis no tempo planejado, no ritmo ideal.
+	measure 'Capacidade planejada' = SUMX(fProducao, DIVIDE(fProducao[min_planejados], 60) * RELATED(dLinhas[pecas_hora_ideal]))
+		formatString: #,0
+		displayFolder: Produção
+		lineageTag: 2a2e9b17-fcc4-523f-905a-55605ea66bc8
+
+	/// Peças possíveis no tempo em que a linha rodou.
+	measure 'Capacidade em operação' = SUMX(fProducao, DIVIDE(fProducao[min_planejados] - fProducao[min_parada], 60) * RELATED(dLinhas[pecas_hora_ideal]))
+		formatString: #,0
+		displayFolder: Produção
+		lineageTag: 68af4cc9-dc57-50e8-ac66-9b37768c25fb
+
+	/// Ponderada pela capacidade, para que os três fatores multiplicados deem o OEE.
+	measure Disponibilidade = DIVIDE([Capacidade em operação], [Capacidade planejada])
+		formatString: 0.0%
+		displayFolder: OEE
+		lineageTag: 06184c28-d6d3-50a6-a151-5feeac041012
+
+	/// Disponibilidade no mesmo período do ano anterior.
+	measure 'Disponibilidade AA' = CALCULATE([Disponibilidade], SAMEPERIODLASTYEAR(dCalendario[Data]))
+		formatString: 0.0%
+		displayFolder: Ano anterior
+		lineageTag: 178e4a63-86b9-5e53-af3b-8a80eaa0f94f
+
+	/// Variação de Disponibilidade em texto, para o cartão.
+	measure 'Disponibilidade variação' =
+			VAR Atual = [Disponibilidade]
+			VAR Anterior = [Disponibilidade AA]
+			VAR Dif = Atual - Anterior
+			RETURN
+				IF(
+					ISBLANK(Anterior) || ISBLANK(Atual),
+					"sem ano anterior",
+					IF(Dif >= 0, "▲ ", "▼ ") & FORMAT(ABS(Dif) * 100, "0.0") & " p.p." & " vs. ano anterior"
+				)
+		displayFolder: Ano anterior
+		lineageTag: 35fed415-e08f-574c-8cb6-6d4d92da726a
+
+	/// Ritmo real sobre o ritmo ideal.
+	measure Performance = DIVIDE([Peças produzidas], [Capacidade em operação])
+		formatString: 0.0%
+		displayFolder: OEE
+		lineageTag: 93919943-8536-5d43-98e1-525193693e9d
+
+	/// Performance no mesmo período do ano anterior.
+	measure 'Performance AA' = CALCULATE([Performance], SAMEPERIODLASTYEAR(dCalendario[Data]))
+		formatString: 0.0%
+		displayFolder: Ano anterior
+		lineageTag: 4ce0458e-bf3b-5c30-9fd3-51405ea343fe
+
+	/// Variação de Performance em texto, para o cartão.
+	measure 'Performance variação' =
+			VAR Atual = [Performance]
+			VAR Anterior = [Performance AA]
+			VAR Dif = Atual - Anterior
+			RETURN
+				IF(
+					ISBLANK(Anterior) || ISBLANK(Atual),
+					"sem ano anterior",
+					IF(Dif >= 0, "▲ ", "▼ ") & FORMAT(ABS(Dif) * 100, "0.0") & " p.p." & " vs. ano anterior"
+				)
+		displayFolder: Ano anterior
+		lineageTag: fc90aad5-1337-5641-82c0-130a0e2ddd20
+
+	/// Peças boas sobre o total produzido.
+	measure Qualidade = DIVIDE([Peças boas], [Peças produzidas])
+		formatString: 0.0%
+		displayFolder: OEE
+		lineageTag: 8c6f8c7c-a500-5f5e-a157-40b56c532154
+
+	/// Qualidade no mesmo período do ano anterior.
+	measure 'Qualidade AA' = CALCULATE([Qualidade], SAMEPERIODLASTYEAR(dCalendario[Data]))
+		formatString: 0.0%
+		displayFolder: Ano anterior
+		lineageTag: 920a8a3d-56e6-58d2-bf5f-da8505d4fb48
+
+	/// Variação de Qualidade em texto, para o cartão.
+	measure 'Qualidade variação' =
+			VAR Atual = [Qualidade]
+			VAR Anterior = [Qualidade AA]
+			VAR Dif = Atual - Anterior
+			RETURN
+				IF(
+					ISBLANK(Anterior) || ISBLANK(Atual),
+					"sem ano anterior",
+					IF(Dif >= 0, "▲ ", "▼ ") & FORMAT(ABS(Dif) * 100, "0.0") & " p.p." & " vs. ano anterior"
+				)
+		displayFolder: Ano anterior
+		lineageTag: 163e1fc5-65e9-5cf7-8669-01895abface5
+
+	/// Eficiência global do equipamento.
+	measure OEE = [Disponibilidade] * [Performance] * [Qualidade]
+		formatString: 0.0%
+		displayFolder: OEE
+		lineageTag: c5329eb5-387c-5eab-9329-91679ddf3299
+
+	/// OEE no mesmo período do ano anterior.
+	measure 'OEE AA' = CALCULATE([OEE], SAMEPERIODLASTYEAR(dCalendario[Data]))
+		formatString: 0.0%
+		displayFolder: Ano anterior
+		lineageTag: abb9c386-75a0-5b93-af18-cc610e3fafe0
+
+	/// Variação de OEE em texto, para o cartão.
+	measure 'OEE variação' =
+			VAR Atual = [OEE]
+			VAR Anterior = [OEE AA]
+			VAR Dif = Atual - Anterior
+			RETURN
+				IF(
+					ISBLANK(Anterior) || ISBLANK(Atual),
+					"sem ano anterior",
+					IF(Dif >= 0, "▲ ", "▼ ") & FORMAT(ABS(Dif) * 100, "0.0") & " p.p." & " vs. ano anterior"
+				)
+		displayFolder: Ano anterior
+		lineageTag: be818113-2450-5d56-971c-6138c716dc8d
+
+	/// Meta única para todas as linhas.
+	measure 'Meta de OEE' = 0.75
+		formatString: 0.0%
+		displayFolder: OEE
+		lineageTag: fdc79cb7-09af-5084-92dd-f32029f94135
+
+	/// Tempo total de parada.
+	measure 'Horas paradas' = DIVIDE(SUM(fParadas[minutos]), 60)
+		formatString: #,0" h"
+		displayFolder: Paradas
+		lineageTag: 7b5f7cf6-e742-5f2b-9404-8d6b8b3f7432
+
+	/// Horas paradas no mesmo período do ano anterior.
+	measure 'Horas paradas AA' = CALCULATE([Horas paradas], SAMEPERIODLASTYEAR(dCalendario[Data]))
+		formatString: #,0" h"
+		displayFolder: Ano anterior
+		lineageTag: 8d209a18-36eb-5eaf-a855-f8ca6bc31e50
+
+	/// Variação de Horas paradas em texto, para o cartão.
+	measure 'Horas paradas variação' =
+			VAR Atual = [Horas paradas]
+			VAR Anterior = [Horas paradas AA]
+			VAR Dif = DIVIDE(Atual - Anterior, Anterior)
+			RETURN
+				IF(
+					ISBLANK(Anterior) || ISBLANK(Atual),
+					"sem ano anterior",
+					IF(Dif >= 0, "▲ ", "▼ ") & FORMAT(ABS(Dif), "0.0%") & " vs. ano anterior"
+				)
+		displayFolder: Ano anterior
+		lineageTag: 8e783749-3ab8-515d-97b0-811d376c6068
+
+	/// Minutos médios de setup por turno trabalhado.
+	measure 'Setup por turno' = DIVIDE(CALCULATE(SUM(fParadas[minutos]), dMotivos[motivo] = "Setup"), COUNTROWS(fProducao))
+		formatString: #,0.0
+		displayFolder: Paradas
+		lineageTag: 15075ffd-c1a0-5b8d-a90f-a8c96b1cb8db
+
+	/// Parcela das peças que não passou na qualidade.
+	measure Refugo = 1 - [Qualidade]
+		formatString: 0.0%
+		displayFolder: OEE
+		lineageTag: 5fd5b93a-db01-5f5a-85d6-4e0e4d5cff9f
+
+	column Vazia
+		dataType: string
+		isHidden
+		lineageTag: b0918259-27e7-536c-8101-3f7c7e9aba03
+		summarizeBy: none
+		sourceColumn: Vazia
+
+		annotation SummarizationSetBy = User
+
+	partition _Medidas = m
+		mode: import
+		source =
+				let
+					Fonte = #table(type table [Vazia = text], {})
+				in
+					Fonte

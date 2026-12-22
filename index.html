@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fernando Leal | Portfólio de BI</title>
+<meta name="description" content="Quatro dashboards de gestão ágil, comercial, financeiro e operação, em Power BI e na web.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap">
+<link rel="stylesheet" href="web/assets/bi.css">
+<style>
+.abre{padding:40px 0 36px;max-width:820px}
+.abre h1{font-size:clamp(30px,5vw,46px);margin:0 0 14px}
+.abre p{font-size:18px;color:var(--tinta2);margin:0;max-width:62ch}
+.bi{display:grid;grid-template-columns:7fr 5fr;gap:32px;align-items:center;padding:32px 0;border-top:1px solid var(--linha)}
+.bi img{display:block;width:100%;height:auto;border:1px solid var(--linha);border-radius:10px}
+.bi h2{font-size:24px;line-height:1.25;margin:0 0 8px;letter-spacing:-.01em}
+.bi p{margin:0 0 14px;color:var(--tinta2);max-width:52ch}.bi p b{color:var(--tinta)}
+.acoes{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.acoes .p{background:var(--acao);color:var(--dentro);padding:9px 16px;border-radius:6px;text-decoration:none;font-weight:600}
+@media(max-width:820px){.bi{grid-template-columns:1fr;gap:18px}.abre{padding:24px 0}}
+</style>
+</head>
+<body>
+<div class="casca">
+<header class="topo"><span>Fernando Leal</span><nav><a href="https://github.com/lealhenriquefernando/portfolio-bi">Código no GitHub</a></nav></header>
+<main>
+<section class="abre">
+<h1>Dashboards que terminam em uma decisão</h1>
+<p>Sou gerente de projetos, product manager e agile master na área de dados e analytics. Estes quatro BIs mostram como levo uma pergunta de negócio até o indicador, o modelo e a recomendação.</p>
+</section>
+<section class="bi"><a href="web/gestao-agil.html"><img src="imagens/gestao-agil.png" width="1280" height="760" alt="Dashboard de gestão ágil com lead time, etapas por time e vazão"></a><div>
+<h2>Gestão ágil</h2><p>Onde o tempo das demandas é gasto? O limite de trabalho em andamento <b>reduziu o lead time de 34,5 para 18 dias</b>, e a homologação aparece como o próximo gargalo.</p>
+<div class="acoes"><a class="p" href="web/gestao-agil.html">Abrir dashboard</a><a href="https://github.com/lealhenriquefernando/portfolio-bi/tree/main/powerbi/gestao-agil">Projeto Power BI</a></div></div></section>
+<section class="bi"><a href="web/comercial.html"><img src="imagens/comercial.png" width="1280" height="760" loading="lazy" alt="Dashboard comercial com receita, meta e margem por canal"></a><div>
+<h2>Comercial</h2><p>Estamos crescendo com margem? O e-commerce vende <b>31% a mais</b>, mas o desconto derrubou a margem do canal de 35,6% para 31,5%.</p>
+<div class="acoes"><a class="p" href="web/comercial.html">Abrir dashboard</a><a href="https://github.com/lealhenriquefernando/portfolio-bi/tree/main/powerbi/comercial">Projeto Power BI</a></div></div></section>
+<section class="bi"><a href="web/financeiro.html"><img src="imagens/financeiro.png" width="1280" height="760" loading="lazy" alt="Dashboard financeiro com a ponte do EBITDA orçado ao realizado"></a><div>
+<h2>Financeiro</h2><p>Por que o resultado saiu do orçamento? A receita está acima do plano, mas <b>o frete ficou 32% acima do orçado</b> desde julho e deixou o EBITDA 4,9% abaixo do previsto.</p>
+<div class="acoes"><a class="p" href="web/financeiro.html">Abrir dashboard</a><a href="https://github.com/lealhenriquefernando/portfolio-bi/tree/main/powerbi/financeiro">Projeto Power BI</a></div></div></section>
+<section class="bi"><a href="web/operacao.html"><img src="imagens/operacao.png" width="1280" height="760" loading="lazy" alt="Dashboard de operação com OEE mensal, paradas e mapa por turno"></a><div>
+<h2>Operação</h2><p>Quanto a fábrica perde e por quê? A troca rápida de ferramenta <b>levou o OEE da Linha 3 de 62,3% para 70,4%</b>. O turno da noite é a próxima investigação.</p>
+<div class="acoes"><a class="p" href="web/operacao.html">Abrir dashboard</a><a href="https://github.com/lealhenriquefernando/portfolio-bi/tree/main/powerbi/operacao">Projeto Power BI</a></div></div></section>
+</main>
+<footer class="rodape">Todos os dados são fictícios e gerados por script. Nenhuma informação vem de empresas ou clientes reais.</footer>
+</div>
+</body>
+</html>

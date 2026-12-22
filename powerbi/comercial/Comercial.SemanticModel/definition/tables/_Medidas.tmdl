@@ -1,0 +1,166 @@
+table _Medidas
+	lineageTag: 30cc5963-3dfb-51d5-8161-930b8041faaa
+
+	/// Receita líquida de desconto.
+	measure Receita = SUM(fVendas[receita])
+		formatString: """R$""\ #,0"
+		displayFolder: Vendas
+		lineageTag: 1c31535a-8c93-589b-a67e-0068c684a437
+
+	/// Receita no mesmo período do ano anterior.
+	measure 'Receita AA' = CALCULATE([Receita], SAMEPERIODLASTYEAR(dCalendario[Data]))
+		formatString: """R$""\ #,0"
+		displayFolder: Ano anterior
+		lineageTag: 1d00544d-fa63-5228-91e6-2b637792882e
+
+	/// Variação de Receita em texto, para o cartão.
+	measure 'Receita variação' =
+			VAR Atual = [Receita]
+			VAR Anterior = [Receita AA]
+			VAR Dif = DIVIDE(Atual - Anterior, Anterior)
+			RETURN
+				IF(
+					ISBLANK(Anterior) || ISBLANK(Atual),
+					"sem ano anterior",
+					IF(Dif >= 0, "▲ ", "▼ ") & FORMAT(ABS(Dif), "0.0%") & " vs. ano anterior"
+				)
+		displayFolder: Ano anterior
+		lineageTag: daf53c15-f137-507b-9cb3-5b509e75b095
+
+	/// Unidades vendidas.
+	measure Unidades = SUM(fVendas[quantidade])
+		formatString: #,0
+		displayFolder: Vendas
+		lineageTag: 6bd7cc4f-eea5-5050-a7f7-6b41ae7cb323
+
+	/// Receita por pedido.
+	measure 'Ticket médio' = DIVIDE([Receita], SUM(fVendas[pedidos]))
+		formatString: """R$""\ #,0"
+		displayFolder: Vendas
+		lineageTag: 5ffa395c-ee5d-5c1b-af8a-773df27a3726
+
+	/// Ticket médio no mesmo período do ano anterior.
+	measure 'Ticket médio AA' = CALCULATE([Ticket médio], SAMEPERIODLASTYEAR(dCalendario[Data]))
+		formatString: """R$""\ #,0"
+		displayFolder: Ano anterior
+		lineageTag: c8434568-5642-5caf-a953-366360a822c9
+
+	/// Variação de Ticket médio em texto, para o cartão.
+	measure 'Ticket médio variação' =
+			VAR Atual = [Ticket médio]
+			VAR Anterior = [Ticket médio AA]
+			VAR Dif = DIVIDE(Atual - Anterior, Anterior)
+			RETURN
+				IF(
+					ISBLANK(Anterior) || ISBLANK(Atual),
+					"sem ano anterior",
+					IF(Dif >= 0, "▲ ", "▼ ") & FORMAT(ABS(Dif), "0.0%") & " vs. ano anterior"
+				)
+		displayFolder: Ano anterior
+		lineageTag: c5fc9294-cc18-543e-b3b0-b9941dfd27b9
+
+	/// Receita menos custo, dividida pela receita.
+	measure 'Margem bruta' = DIVIDE([Receita] - SUM(fVendas[custo]), [Receita])
+		formatString: 0.0%
+		displayFolder: Margem
+		lineageTag: 8040b23b-f058-54c6-a769-6853af2c0e80
+
+	/// Margem bruta no mesmo período do ano anterior.
+	measure 'Margem bruta AA' = CALCULATE([Margem bruta], SAMEPERIODLASTYEAR(dCalendario[Data]))
+		formatString: 0.0%
+		displayFolder: Ano anterior
+		lineageTag: 703ba146-018a-5d71-893f-be483db93708
+
+	/// Variação de Margem bruta em texto, para o cartão.
+	measure 'Margem bruta variação' =
+			VAR Atual = [Margem bruta]
+			VAR Anterior = [Margem bruta AA]
+			VAR Dif = Atual - Anterior
+			RETURN
+				IF(
+					ISBLANK(Anterior) || ISBLANK(Atual),
+					"sem ano anterior",
+					IF(Dif >= 0, "▲ ", "▼ ") & FORMAT(ABS(Dif) * 100, "0.0") & " p.p." & " vs. ano anterior"
+				)
+		displayFolder: Ano anterior
+		lineageTag: ce361649-6830-56e7-b31a-563531ab7dbf
+
+	/// Desconto sobre o preço de lista.
+	measure 'Desconto médio' = DIVIDE(SUM(fVendas[desconto]), [Receita] + SUM(fVendas[desconto]))
+		formatString: 0.0%
+		displayFolder: Margem
+		lineageTag: fee17b63-a621-585b-b718-e40843bec6f2
+
+	/// Desconto médio no mesmo período do ano anterior.
+	measure 'Desconto médio AA' = CALCULATE([Desconto médio], SAMEPERIODLASTYEAR(dCalendario[Data]))
+		formatString: 0.0%
+		displayFolder: Ano anterior
+		lineageTag: 604172d0-8449-5367-acff-267589bf479e
+
+	/// Variação de Desconto médio em texto, para o cartão.
+	measure 'Desconto médio variação' =
+			VAR Atual = [Desconto médio]
+			VAR Anterior = [Desconto médio AA]
+			VAR Dif = Atual - Anterior
+			RETURN
+				IF(
+					ISBLANK(Anterior) || ISBLANK(Atual),
+					"sem ano anterior",
+					IF(Dif >= 0, "▲ ", "▼ ") & FORMAT(ABS(Dif) * 100, "0.0") & " p.p." & " vs. ano anterior"
+				)
+		displayFolder: Ano anterior
+		lineageTag: 78ca2543-28cb-55b1-b5e1-2d27c46b15ef
+
+	/// A meta existe por mês e região. Fica em branco quando há filtro de produto, categoria ou canal.
+	measure Meta =
+			IF(
+				ISCROSSFILTERED(dProdutos[produto_id]) || ISFILTERED(fVendas[canal]),
+				BLANK(),
+				SUM(fMetas[meta_receita])
+			)
+		formatString: """R$""\ #,0"
+		displayFolder: Meta
+		lineageTag: 6f1ab009-86b5-5349-afc6-6fadb7584173
+
+	/// Receita dividida pela meta.
+	measure 'Atingimento da meta' = IF(NOT ISBLANK([Meta]), DIVIDE([Receita], [Meta]))
+		formatString: 0.0%
+		displayFolder: Meta
+		lineageTag: 4a809de2-0fb6-5e46-9e72-35ffef67a3b8
+
+	/// Atingimento da meta no mesmo período do ano anterior.
+	measure 'Atingimento da meta AA' = CALCULATE([Atingimento da meta], SAMEPERIODLASTYEAR(dCalendario[Data]))
+		formatString: 0.0%
+		displayFolder: Ano anterior
+		lineageTag: aeeacf23-de21-573b-9c5f-631fdb91dd63
+
+	/// Variação de Atingimento da meta em texto, para o cartão.
+	measure 'Atingimento da meta variação' =
+			VAR Atual = [Atingimento da meta]
+			VAR Anterior = [Atingimento da meta AA]
+			VAR Dif = Atual - Anterior
+			RETURN
+				IF(
+					ISBLANK(Anterior) || ISBLANK(Atual),
+					"sem ano anterior",
+					IF(Dif >= 0, "▲ ", "▼ ") & FORMAT(ABS(Dif) * 100, "0.0") & " p.p." & " vs. ano anterior"
+				)
+		displayFolder: Ano anterior
+		lineageTag: 1e107cea-4467-583b-a42f-6098ef012656
+
+	column Vazia
+		dataType: string
+		isHidden
+		lineageTag: 9f4e31cb-4deb-5120-b13d-ca5946acbb0e
+		summarizeBy: none
+		sourceColumn: Vazia
+
+		annotation SummarizationSetBy = User
+
+	partition _Medidas = m
+		mode: import
+		source =
+				let
+					Fonte = #table(type table [Vazia = text], {})
+				in
+					Fonte

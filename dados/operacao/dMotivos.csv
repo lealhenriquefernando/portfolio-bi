@@ -1,0 +1,7 @@
+motivo_id,motivo,categoria
+1,Setup,Planejada
+2,Quebra de máquina,Não planejada
+3,Falta de material,Não planejada
+4,Ajuste de processo,Não planejada
+5,Falta de operador,Não planejada
+6,Limpeza,Planejada

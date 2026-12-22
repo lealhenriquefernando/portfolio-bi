@@ -1,0 +1,58 @@
+table fParadas
+	lineageTag: df08929e-b1b4-5a45-ac1b-d76b79e4f863
+
+	column data
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 74e102c4-3dfa-5c87-a2f9-328b4dd81950
+		summarizeBy: none
+		sourceColumn: data
+
+		annotation SummarizationSetBy = User
+
+	column linha_id
+		dataType: int64
+		isHidden
+		lineageTag: 623a432e-ddb8-5a3e-bb42-52a9fc2768f5
+		summarizeBy: none
+		sourceColumn: linha_id
+
+		annotation SummarizationSetBy = User
+
+	column turno
+		dataType: string
+		isHidden
+		lineageTag: c39616d4-21b4-5998-b687-249fd6803fe3
+		summarizeBy: none
+		sourceColumn: turno
+
+		annotation SummarizationSetBy = User
+
+	column motivo_id
+		dataType: int64
+		isHidden
+		lineageTag: c0f8848d-0932-5373-9c9f-d0723938a131
+		summarizeBy: none
+		sourceColumn: motivo_id
+
+		annotation SummarizationSetBy = User
+
+	column minutos
+		dataType: int64
+		isHidden
+		lineageTag: c2473e5a-cd12-55e3-a1e4-02a55e53fe3e
+		summarizeBy: none
+		sourceColumn: minutos
+
+		annotation SummarizationSetBy = User
+
+	partition fParadas = m
+		mode: import
+		source =
+				let
+					Fonte = Csv.Document(Web.Contents(UrlBase, [RelativePath = "operacao/fParadas.csv"]), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.None]),
+					Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),
+					Vazios = Table.ReplaceValue(Cabecalho, "", null, Replacer.ReplaceValue, Table.ColumnNames(Cabecalho)),
+					Tipos = Table.TransformColumnTypes(Vazios, {{"data", type date}, {"linha_id", Int64.Type}, {"turno", type text}, {"motivo_id", Int64.Type}, {"minutos", Int64.Type}}, "en-US")
+				in
+					Tipos
