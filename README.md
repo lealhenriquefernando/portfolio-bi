@@ -2,7 +2,7 @@
 
 Quatro dashboards de negócio, cada um em **Power BI** e em **versão web interativa**. Cada BI parte de uma pergunta de gestão e termina em uma recomendação.
 
-**[Abrir o portfólio](https://lealhenriquefernando.github.io/portfolio-bi/)**
+**[Abrir o portfólio](https://lealhenriquefernando.github.io/portfolio-bi/)** · [Portfólio de IA](https://lealhenriquefernando.github.io/portfolio-ia/)
 
 > Todos os dados são fictícios e gerados por script. Nenhuma informação vem de empresas ou clientes reais.
 
